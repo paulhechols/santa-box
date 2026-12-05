@@ -42,7 +42,7 @@ Open `http://localhost:3000`. The build and landing page work with empty credent
 
 ## 3. Vercel
 
-Use the existing Vercel project with `paulhechols/santa-box`, production branch **main**, root directory `.` and framework preset **Next.js**. Set Node.js to **24.x**, install command `npm ci`, and build command `npm run build`. Leave the output directory at the framework default. In **Domains**, assign `santabox.io` and apply the DNS records Vercel displays for that domain.
+Use the existing `santa-box` Vercel project linked to `paulhechols/santa-box`, with production branch **main** and root directory `.`. The checked-in `vercel.json` selects the **Next.js** framework even if the project was originally configured for a static site. Set Node.js to **24.x**, install command `npm ci`, and build command `npm run build`. Clear any output directory override so Vercel can use the Next.js default. In **Domains**, assign `santabox.io` and apply the DNS records Vercel displays for that domain.
 
 Add these **Production** variables before redeploying. Use `.env.local` for development, with `APP_URL=http://localhost:3000`. Configured previews need their own `APP_URL` and exact Supabase callback allowlist entry. Use a separate Supabase project for preview test data.
 
