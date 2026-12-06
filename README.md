@@ -1,6 +1,6 @@
 # Santa Box
 
-Organizers sign in with Google and share an exchange invitation. Gift Givers join and submit a wishlist in their browser without an account. When the organizer draws names, each guest’s private link opens their assigned recipient’s wishlist. Gift Givers who provide an email address also receive that link by email after the draw when delivery is enabled.
+Organizers sign in with Google and share an exchange invitation. Gift Givers join and submit a wishlist in their browser without an account. When the organizer draws names, each guest’s private link opens their assigned recipient’s wishlist. New Gift Givers provide an email address to receive that link after the draw when delivery is enabled.
 
 ## Local development
 
@@ -66,7 +66,7 @@ After redeploying, sign in as organizer A and create an exchange. Sign in as org
 
 1. Add `mail.santabox.io` as a sending domain in Resend. Add the exact DNS records it displays at GoDaddy and wait for verification. Leave open and click tracking off for private wishlist links.
 2. Create a sending-only Resend API key for that domain and set the production email variables above. Set `ASSIGNMENT_EMAIL_ENABLED=true` with `ASSIGNMENT_EMAIL_TEST_TO` set to your inbox and redeploy.
-3. Create a fresh exchange. Join with the controlled email address for one Gift Giver, leave email empty for the other, and draw. Verify exactly one message arrives, its private link opens the correct wishlist while signed out, and the organizer only sees aggregate `Accepted by email provider` status. Provider acceptance does not confirm inbox delivery.
+3. Create a fresh exchange. Join with the controlled email address for one Gift Giver and a different test address for the other, then draw while the inbox restriction is set. Verify exactly one message arrives, its private link opens the correct wishlist while signed out, and the organizer only sees aggregate `Accepted by email provider` status. Provider acceptance does not confirm inbox delivery.
 4. Remove `ASSIGNMENT_EMAIL_TEST_TO` and redeploy to enable sending to additional addresses. An existing exchange still works through its private links. Gift Givers who joined before email was introduced have no email address on file and receive no assignment email.
 
 The app starts processing email immediately after a draw. Vercel also calls `GET /api/email/process` at 15:00 UTC daily with `Authorization: Bearer <CRON_SECRET>` to drain backlog. Use a scheduler with a shorter interval if the app needs quicker retries. Rate-limited emails return to the queue. Requests with uncertain provider outcomes are marked unknown instead of being resent automatically.
