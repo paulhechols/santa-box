@@ -1,5 +1,33 @@
-import Link from 'next/link'
+import type { Metadata } from 'next'
+import Script from 'next/script'
 import { SiteHeader } from './site-header'
+
+const productionUrl = 'https://santabox.io'
+const shareImage = {
+  url: '/santa-box-social-share.png',
+  width: 1200,
+  height: 630,
+  alt: 'Santa Box — Secret Santa, wrapped up.',
+}
+
+export const metadata: Metadata = {
+  metadataBase: new URL(process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_URL
+    ? `https://${process.env.VERCEL_URL}`
+    : productionUrl),
+  openGraph: {
+    type: 'website',
+    title: 'Santa Box',
+    description: 'A private Secret Santa exchange.',
+    url: productionUrl,
+    images: [shareImage],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Santa Box',
+    description: 'A private Secret Santa exchange.',
+    images: [{ url: shareImage.url, alt: shareImage.alt }],
+  },
+}
 
 const notices: Record<string, string> = {
   setup: 'Organizer sign-in will be available once Supabase and Google are configured.',
@@ -17,13 +45,23 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
   const message = notice && Object.hasOwn(notices, notice) ? notices[notice] : null
   return (
     <>
+      {process.env.VERCEL_ENV === 'production' && (
+        <Script id="santa-box-tag-manager" strategy="afterInteractive">
+          {`window.dataLayer = window.dataLayer || [];
+window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+var script = document.createElement('script');
+script.async = true;
+script.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-T6R28652';
+document.head.appendChild(script);`}
+        </Script>
+      )}
       <SiteHeader showSignIn />
       <main className="home-page">
         <section className="home-hero">
           <div className="home-intro">
             <h1>Secret Santa,<br />wrapped up.</h1>
             <p>Start an exchange, share one invite link, and let Santa Box draw the names.</p>
-            <Link className="button-link" href="/auth/sign-in">Start a gift exchange</Link>
+            <a className="button-link" href="/auth/sign-in">Start a gift exchange</a>
           </div>
           <div className="hero-preview" aria-hidden="true">
             <img className="hero-parcel" src="/brand/parcel.svg" width={219} height={196} alt="" />
