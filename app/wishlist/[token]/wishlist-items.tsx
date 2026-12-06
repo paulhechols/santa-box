@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
-import { parseProductPreview, productPageUrl, wishlistLinks } from '@/lib/wishlist-links'
+import { parseProductPreview, productPageUrl, wishlistRows, type ProductPreview } from '@/lib/wishlist-links'
+import { ProductThumbnail } from './product-thumbnail'
 
 const MAX_METADATA_BYTES = 256 * 1024
 
@@ -38,38 +39,50 @@ async function readProductPreview(url: URL) {
   }
 }
 
-function WishlistLink({ href, label }: { href: string; label: string }) {
-  return <a href={href} rel="noreferrer">{label}</a>
-}
+type LinkDetails = { href: string; label: string; note: string }
 
-async function ProductLink({ href, label, url }: { href: string; label: string; url: URL }) {
-  const preview = await readProductPreview(url)
-  if (!preview) return <WishlistLink href={href} label={label} />
+function WishlistLink({ href, label, note, preview }: LinkDetails & { preview?: ProductPreview | null }) {
+  const domain = new URL(href).hostname.replace(/^www\./, '')
   return (
-    <a href={href} rel="noreferrer" className={preview.image ? 'wishlist-product' : undefined}>
-      {preview.image && <img src={preview.image} alt="" width={56} height={56} loading="lazy" referrerPolicy="no-referrer" />}
-      <span>{preview.title}</span>
+    <a href={href} rel="noreferrer" className="item-row item-link">
+      {preview?.image ? <ProductThumbnail image={preview.image} />
+        : <span className="item-icon item-link-icon"><img src="/brand/link.svg" width={16} height={16} alt="" /></span>}
+      <span className="item-details">
+        <strong>{preview?.title || label}</strong>
+        <small>{domain}</small>
+        {note && <small>{note}</small>}
+      </span>
+      <img className="item-external" src="/brand/external-link.svg" width={16} height={16} alt="" />
     </a>
   )
 }
 
+async function ProductLink({ url, ...link }: LinkDetails & { url: URL }) {
+  return <WishlistLink {...link} preview={await readProductPreview(url)} />
+}
+
 export function WishlistItems({ wishlist }: { wishlist: string }) {
-  let start = 0
   let previews = 0
-  const parts = wishlistLinks(wishlist).map((link) => {
-    const text = wishlist.slice(start, link.start)
-    start = link.end
-    const productUrl = previews < 4 ? productPageUrl(link.href) : null
-    if (productUrl) previews++
-    const fallback = <WishlistLink href={link.href} label={link.label} />
-    return (
-      <span key={link.start}>
-        {text}
-        {productUrl
-          ? <Suspense fallback={fallback}><ProductLink href={link.href} label={link.label} url={productUrl} /></Suspense>
-          : fallback}
-      </span>
-    )
-  })
-  return <p className="wishlist">{parts}{wishlist.slice(start)}</p>
+  return (
+    <ul className="wishlist-items">
+      {wishlistRows(wishlist).map((row, index) => {
+        if (row.kind === 'text') return (
+          <li className="item-row" key={index}>
+            <span className="item-icon item-text-icon"><img src="/brand/text-idea.svg" width={16} height={16} alt="" /></span>
+            <strong>{row.text}</strong>
+          </li>
+        )
+        const productUrl = previews < 4 ? productPageUrl(row.href) : null
+        if (productUrl) previews++
+        const { href, label, note } = row
+        const fallback = <WishlistLink href={href} label={label} note={note} />
+        return (
+          <li key={index}>
+            {productUrl ? <Suspense fallback={fallback}><ProductLink href={href} label={label} note={note} url={productUrl} /></Suspense>
+              : fallback}
+          </li>
+        )
+      })}
+    </ul>
+  )
 }
