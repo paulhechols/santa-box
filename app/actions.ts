@@ -2,9 +2,10 @@
 
 import { redirect } from 'next/navigation'
 import { after } from 'next/server'
-import { appUrl, authClient, database, isToken, requireOrganizer } from '@/lib/supabase'
+import { appUrl, authClient, database, isToken, requireOrganizer, requireOrganizerAccount } from '@/lib/supabase'
 import { dispatchAssignments, exchangeEmailSettings, sendExchangeEmail } from '@/lib/email'
 import { normalizeEmail } from '@/lib/email-address'
+import { invitationContent } from '@/lib/invitation-content'
 
 function readField(form: FormData, field: string) {
   const value = form.get(field)
@@ -78,7 +79,7 @@ export async function joinExchange(invite: string, form: FormData) {
 }
 
 export async function emailInvitation(exchange: string, form: FormData) {
-  const owner = await requireOrganizer()
+  const { id: owner, user_metadata: profile } = await requireOrganizerAccount()
   const recipient = normalizeEmail(readField(form, 'recipient'))
   if (!isToken(exchange) || !recipient) redirect('/organizer?notice=invite-address')
   const db = database()
@@ -93,7 +94,7 @@ export async function emailInvitation(exchange: string, form: FormData) {
   const { state } = await sendExchangeEmail(settings, {
     email: recipient,
     subject: 'You’re invited to a Santa Box exchange',
-    text: `You’ve been invited to join a Secret Santa exchange on Santa Box. Open this link to join and add your wishlist.\n\n${link}`,
+    ...invitationContent(link, profile),
     idempotencyKey: `santa-box-invitation/${data.reservation}`,
   })
   if (state === 'accepted') redirect('/organizer?notice=invite-accepted')

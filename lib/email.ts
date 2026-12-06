@@ -15,6 +15,7 @@ export async function sendExchangeEmail(settings: { key: string; from: string },
   email: string
   subject: string
   text: string
+  html?: string
   idempotencyKey: string
 }): Promise<{ state: DeliveryState; id: string | null }> {
   try {
@@ -30,6 +31,7 @@ export async function sendExchangeEmail(settings: { key: string; from: string },
         to: [message.email],
         subject: message.subject,
         text: message.text,
+        html: message.html,
       }),
       signal: AbortSignal.timeout(4000),
     })

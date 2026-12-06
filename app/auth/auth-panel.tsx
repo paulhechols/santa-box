@@ -24,7 +24,7 @@ export function AuthPanel({ title, description, message, success, icon, children
           {children}
         </section>
         <div className="account-art" aria-hidden="true">
-          <img src="/brand/santa-offering-a-gift.svg" width={380} height={380} alt="" />
+          <img src="/brand/santa-offering-a-gift.svg" width={400} height={400} alt="" />
         </div>
       </main>
     </>

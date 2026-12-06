@@ -198,6 +198,20 @@ button:disabled { background: #efe7e0; color: var(--muted); cursor: default; }
 
 .header-sign-in { color: var(--cream); font-weight: 700; text-decoration: none; padding-block: 12px; }
 .share-exchange { display: grid; gap: 16px; }
+.invite-givers { display: grid; gap: 8px; }
+.invitation-link-control {
+  display: flex; align-items: center; padding-right: 2px;
+  background: var(--cream); border: 1px solid var(--control); border-radius: 8px;
+}
+.invitation-link-control input[readonly] { flex: 1; border: 0; text-overflow: ellipsis; }
+.invitation-copy {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  flex: none; min-width: 44px; padding: 0; background: transparent;
+  color: var(--spruce); font-size: 13px; font-weight: 600;
+}
+.invitation-copy[data-copied=true] { min-width: 78px; }
+.invitation-copy:hover { background: var(--mint); }
+
 .invitation-email-form { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; }
 
 .button-link {
@@ -220,7 +234,7 @@ button:disabled { background: #efe7e0; color: var(--muted); cursor: default; }
 .account-intro { display: grid; gap: 8px; }
 .account-intro p, .account-verify-hint { color: var(--muted); }
 .account-art { background: var(--mint); border-radius: 12px; min-height: 534px; display: grid; place-items: center; }
-.account-art img { width: min(calc(100% - 32px), 380px); height: auto; }
+.account-art img { width: min(calc(100% - 32px), 400px); height: auto; }
 .account-link { width: fit-content; font-weight: 700; text-decoration: none; }
 .account-link:hover { text-decoration: underline; }
 .account-password { position: relative; }

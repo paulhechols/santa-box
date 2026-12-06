@@ -1,4 +1,5 @@
 import { ExchangeMenu } from './exchange-menu'
+import { InvitationLink } from './invitation-link'
 import { createExchange, drawExchange, emailInvitation, signOut } from '@/app/actions'
 import { SiteHeader } from '@/app/site-header'
 import { appUrl, database, requireOrganizer } from '@/lib/supabase'
@@ -60,7 +61,10 @@ function ExchangeCard({ exchange }: { exchange: Exchange }) {
         </div>
       ) : (
         <div className="share-exchange">
-          <label>Share this invitation link<input readOnly value={new URL(`/join/${exchange.invite}`, appUrl()).href} /></label>
+          <div className="invite-givers">
+            <h3>Invite Gift Givers</h3>
+            <InvitationLink url={new URL(`/join/${exchange.invite}`, appUrl()).href} />
+          </div>
           <form className="invitation-email-form" action={emailInvitation.bind(null, exchange.id)}>
             <label>Recipient email<input type="email" name="recipient" autoComplete="off" maxLength={254} required /></label>
             <button className="secondary">Email invitation</button>
