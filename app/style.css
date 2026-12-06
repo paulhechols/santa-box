@@ -163,7 +163,7 @@ button:disabled { background: #efe7e0; color: var(--muted); cursor: default; }
   .home-hero { border-radius: 12px; padding: 24px; display: block; }
   .home-intro h1 { font-size: 35px; line-height: 37px; letter-spacing: -1px; }
   .home-intro p { font-size: 15px; line-height: 22px; margin: 16px 0; }
-  .organizer-create button, .draw-form button, .invitation-email-form button { justify-self: stretch; }
+  .organizer-create button, .draw-form button { justify-self: stretch; }
   .home-steps { display: grid; grid-template-columns: 1fr; gap: 18px; margin: 18px 0; }
   .home-steps > div { max-width: none; }
   .home-steps > div:nth-child(n) { justify-self: start; }
@@ -212,7 +212,7 @@ button:disabled { background: #efe7e0; color: var(--muted); cursor: default; }
 .invitation-copy[data-copied=true] { min-width: 78px; }
 .invitation-copy:hover { background: var(--mint); }
 
-.invitation-email-form { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; }
+
 
 .button-link {
   display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
@@ -283,12 +283,21 @@ button:disabled { background: #efe7e0; color: var(--muted); cursor: default; }
 .exchange-dialog-actions .secondary:hover { background: var(--mint); }
 .exchange-delete-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; background: var(--error-bg); margin-bottom: 14px; }
 .organizer-page > .notice-success { display: flex; align-items: center; gap: 8px; }
+.invitation-email-trigger { justify-self: start; background: var(--cream); }
+.invitation-submitted { display: flex; align-items: center; gap: 8px; }
+.invitation-email-dialog { width: min(calc(100% - 40px), 520px); padding: 28px; }
+.invitation-email-dialog[open] { display: grid; gap: 18px; }
+.invitation-email-dialog form { gap: 18px; }
+.invitation-email-dialog p { margin: 4px 0 0; }
+.invitation-email-dialog textarea { min-height: 90px; }
+.invitation-issues ul { margin: 6px 0 0; padding-left: 20px; overflow-wrap: anywhere; }
+.invitation-issues li + li { margin-top: 6px; }
 
 @media (max-width: 700px) {
   .account-page { grid-template-columns: minmax(0, 1fr); margin: 32px auto; max-width: 440px; }
   .account-panel { padding: 20px; }
   .account-art { display: none; }
-  .invitation-email-form { grid-template-columns: 1fr; }
+  .invitation-email-dialog { padding: 20px; }
   .exchange-heading { grid-template-columns: minmax(0, 1fr); }
   .exchange-card-top { grid-area: 1 / 1; }
   .exchange-card-title { grid-area: 2 / 1; }

@@ -1,6 +1,7 @@
 import { ExchangeMenu } from './exchange-menu'
+import { InvitationEmailDialog } from './invitation-email-dialog'
 import { InvitationLink } from './invitation-link'
-import { createExchange, drawExchange, emailInvitation, signOut } from '@/app/actions'
+import { createExchange, drawExchange, signOut } from '@/app/actions'
 import { SiteHeader } from '@/app/site-header'
 import { appUrl, database, requireOrganizer } from '@/lib/supabase'
 import type { DeliveryState, Exchange } from '@/lib/database.types'
@@ -13,14 +14,6 @@ const notices: Record<string, string> = {
   error: 'The exchange action could not be completed.',
   too_few: 'At least two Gift Givers must join before you draw names.',
   drawn: 'Names have been drawn. Refresh this page to check delivery status.',
-  'invite-address': 'Enter a valid email address to send an invitation.',
-  'invite-unavailable': 'Emailing invitations is unavailable for this address. You can still copy and share the link.',
-  'invite-accepted': 'The email provider accepted your invitation for sending.',
-  'invite-closed': 'The invitation is closed.',
-  'invite-duplicate': 'An invitation was already requested for that address. You can also share the link directly.',
-  'invite-limited': 'You’ve reached the invitation email limit. Try again later or share the link directly.',
-  'invite-unknown': 'We couldn’t confirm the invitation email was sent. Check with the recipient or share the link directly.',
-  'invite-failed': 'We couldn’t send the invitation. Try again or share the link directly.',
   renamed: 'Exchange renamed.',
   'rename-failed': 'We couldn’t rename the exchange. Open the menu and try again.',
   'rename-missing': 'That exchange is no longer available. Choose an exchange from your dashboard.',
@@ -29,7 +22,7 @@ const notices: Record<string, string> = {
   'delete-missing': 'That exchange is no longer available.',
 }
 
-const successNotices = new Set(['drawn', 'invite-accepted', 'renamed', 'deleted'])
+const successNotices = new Set(['drawn', 'renamed', 'deleted'])
 
 const statuses: Record<DeliveryState, string> = {
   accepted: 'Accepted by email provider', queued: 'Queued', sending: 'Sending',
@@ -64,11 +57,8 @@ function ExchangeCard({ exchange }: { exchange: Exchange }) {
           <div className="invite-givers">
             <h3>Invite Gift Givers</h3>
             <InvitationLink url={new URL(`/join/${exchange.invite}`, appUrl()).href} />
+            <InvitationEmailDialog exchangeId={exchange.id} exchangeName={exchange.name} />
           </div>
-          <form className="invitation-email-form" action={emailInvitation.bind(null, exchange.id)}>
-            <label>Recipient email<input type="email" name="recipient" autoComplete="off" maxLength={254} required /></label>
-            <button className="secondary">Email invitation</button>
-          </form>
           <form className="draw-form" action={drawExchange}>
             <p>Drawing names closes this invitation.</p>
             <input type="hidden" name="exchange" value={exchange.id} />
