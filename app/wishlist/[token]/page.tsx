@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import { SiteHeader } from '@/app/site-header'
 import { WishlistItems } from './wishlist-items'
 import { database, isToken } from '@/lib/supabase'
 
@@ -8,26 +9,32 @@ export default async function PrivateWishlist({ params }: { params: Promise<{ to
   const { token } = await params
   if (!isToken(token)) notFound()
   const db = database()
-  if (!db) return <section className="panel"><h1>Private wishlist</h1><p>Wishlists will be available once exchange storage is configured.</p></section>
-  const { data, error } = await db.rpc('santa_wishlist', { guest_token: token }).maybeSingle()
-  if (error) throw new Error('Could not look up wishlist')
-  if (!data) notFound()
+  const result = await db?.rpc('santa_wishlist', { guest_token: token }).maybeSingle()
+  if (result?.error) throw new Error('Could not look up wishlist')
+  const data = result?.data
+  if (db && !data) notFound()
   return (
-    <section className="panel hero">
-      <p>{data.exchange_name}</p>
-      {data.recipient_name ? (
-        <>
-          <h1>{data.recipient_name}’s wishlist</h1>
-          {data.wishlist
-            ? <WishlistItems wishlist={data.wishlist} />
-            : <p>Your recipient left their wishlist open to surprises.</p>}
-        </>
-      ) : (
-        <>
-          <h1>You’re in the exchange</h1>
-          <p>Bookmark this private link. It will open your recipient’s wishlist after the draw.</p>
-        </>
-      )}
-    </section>
+    <>
+      <SiteHeader />
+      {!data ? <main className="wishlist-page"><h1>Private wishlist</h1><p>Wishlists will be available once exchange storage is configured.</p></main>
+        : data.recipient_name ? (
+          <main className="wishlist-page">
+            <p className="exchange-label">{data.exchange_name}</p>
+            <h1>{data.recipient_name}’s wishlist</h1>
+            {data.wishlist?.trim() ? <WishlistItems wishlist={data.wishlist} />
+              : <p className="panel empty-wishlist">Your recipient left their wishlist open to surprises.</p>}
+          </main>
+        ) : (
+          <main className="waiting-page">
+            <img className="corner-post" src="/brand/corner-post.svg" width={1440} height={760} alt="" />
+            <section className="panel waiting-card">
+              <span className="hat-tile"><img src="/brand/hat.svg" width={33} height={16.1} alt="" /></span>
+              <p className="exchange-label">{data.exchange_name}</p>
+              <h1>You’re in the exchange</h1>
+              <p>Bookmark this private link. It will open your recipient’s wishlist after the draw.</p>
+            </section>
+          </main>
+        )}
+    </>
   )
 }
