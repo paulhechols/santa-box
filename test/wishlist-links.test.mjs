@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { parseProductPreview, productPageUrl, wishlistLinks } from '../lib/wishlist-links.ts'
+import { parseProductPreview, productPageUrl, wishlistLinks, wishlistRows } from '../lib/wishlist-links.ts'
 
 test('linkifies wishlist URLs without consuming notes and punctuation', () => {
   const wishlist = 'Gloves (https://www.target.com/p/gloves), or see example.com/gifts. Contact me@example.com.'
@@ -24,4 +24,14 @@ test('previews only supported product pages and uses public product metadata', (
     <meta property="og:image" content="https://example.com/gloves.jpg">
   `), { title: 'Wool Gloves', image: null })
   assert.equal(parseProductPreview('<html></html>'), null)
+})
+
+test('groups each idea and each product link into a separate row, including older mixed entries', () => {
+  assert.deepEqual(wishlistRows('https://example.com/gloves\r\nGift card\r\n\r\nIn blue: https://example.com/hat'), [
+    { kind: 'link', href: 'https://example.com/gloves', label: 'https://example.com/gloves', note: '' },
+    { kind: 'text', text: 'Gift card' },
+    { kind: 'link', href: 'https://example.com/hat', label: 'https://example.com/hat', note: 'In blue:' },
+  ])
+  const older = wishlistRows('Try https://example.com/one or https://example.com/two, in medium.')
+  assert.deepEqual(older.map(({ note }) => note), ['Try', 'or , in medium.'])
 })

@@ -69,3 +69,20 @@ export function parseProductPreview(html: string): ProductPreview | null {
   }
   return { title, image }
 }
+
+type WishlistRow =
+  | { kind: 'text'; text: string }
+  | { kind: 'link'; href: string; label: string; note: string }
+
+export function wishlistRows(wishlist: string): WishlistRow[] {
+  return wishlist.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).flatMap((line): WishlistRow[] => {
+    const links = wishlistLinks(line)
+    if (!links.length) return [{ kind: 'text', text: line }]
+    return links.map((link, index) => {
+      const preceding = line.slice(links[index - 1]?.end ?? 0, link.start).trim()
+      const trailing = index === links.length - 1 ? line.slice(link.end).trim() : ''
+      const note = [preceding, trailing].filter((text) => /[\p{L}\p{N}]/u.test(text)).join(' ')
+      return { kind: 'link', href: link.href, label: link.label, note }
+    })
+  })
+}
