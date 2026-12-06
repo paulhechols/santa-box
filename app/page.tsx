@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import { signIn } from './actions'
 import { SiteHeader } from './site-header'
 
 const notices: Record<string, string> = {
@@ -8,7 +7,7 @@ const notices: Record<string, string> = {
   auth: 'Google sign-in could not be completed. Please try again.',
 }
 const steps = [
-  ['Set up your exchange', 'Sign in with Google and give your exchange a name.'],
+  ['Set up your exchange', 'Sign in or create an organizer account, then give your exchange a name.'],
   ['Share the invite', 'Send one link. Gift Givers can join and add a wishlist without an account.'],
   ['Draw names', 'Each Gift Giver gets a private wishlist link by email.'],
 ]
@@ -24,7 +23,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
           <div className="home-intro">
             <h1>Secret Santa,<br />wrapped up.</h1>
             <p>Start an exchange, share one invite link, and let Santa Box draw the names.</p>
-            <div className="home-sign-in"><form action={signIn}><button>Continue with Google</button></form><Link href="/auth/sign-up">Sign up with email</Link></div>
+            <Link className="button-link" href="/auth/sign-in">Start a gift exchange</Link>
           </div>
           <div className="hero-preview" aria-hidden="true">
             <img className="hero-parcel" src="/brand/parcel.svg" width={219} height={196} alt="" />

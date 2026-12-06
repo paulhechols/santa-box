@@ -1,5 +1,6 @@
 'use server'
 
+import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { normalizeEmail } from '@/lib/email-address'
 import { appUrl, authClient } from '@/lib/supabase'
@@ -20,16 +21,31 @@ export async function signUpWithEmail(form: FormData) {
   const auth = await authClient()
   if (!auth) redirect('/auth/sign-up?notice=setup')
   const { data, error } = await auth.auth.signUp({ email, password })
-  if (error) {
-    if (error.code === 'user_already_exists') redirect('/auth/sign-up?notice=check-email')
-    redirect('/auth/sign-up?notice=error')
-  }
+  if (error && error.code !== 'user_already_exists') redirect('/auth/sign-up?notice=error')
   // An immediate signup session indicates Confirm email is disabled in Supabase.
   if (data.session) {
     await auth.auth.signOut({ scope: 'local' })
     redirect('/auth/sign-up?notice=setup')
   }
-  redirect('/auth/sign-up?notice=check-email')
+  const store = await cookies()
+  store.set('santa-verify-email', email, {
+    httpOnly: true, secure: appUrl().protocol === 'https:', sameSite: 'lax', maxAge: 900, path: '/auth',
+  })
+  redirect('/auth/verify-email')
+}
+
+export async function resendVerification(form: FormData) {
+  const store = await cookies()
+  const email = normalizeEmail(store.get('santa-verify-email')?.value ?? field(form, 'email'))
+  if (!email) redirect('/auth/verify-email?notice=details')
+  const auth = await authClient()
+  if (!auth) redirect('/auth/verify-email?notice=setup')
+  const { error } = await auth.auth.resend({ type: 'signup', email })
+  if (error?.status === 429) redirect('/auth/verify-email?notice=limited')
+  if (error && !['user_not_found', 'email_already_confirmed'].includes(error.code ?? '')) {
+    redirect('/auth/verify-email?notice=error')
+  }
+  redirect('/auth/verify-email?notice=sent')
 }
 
 export async function signInWithEmail(form: FormData) {
@@ -66,12 +82,16 @@ export async function confirmAuthEmail(form: FormData) {
   if (!auth) redirect('/auth/confirm?notice=setup')
   const { error } = await auth.auth.verifyOtp({ token_hash, type })
   if (error) redirect('/auth/confirm?notice=invalid')
-  redirect(type === 'recovery' ? '/auth/reset-password' : '/organizer')
+  if (type === 'recovery') redirect('/auth/reset-password')
+  const store = await cookies()
+  store.set('santa-verify-email', '', { path: '/auth', maxAge: 0 })
+  await auth.auth.signOut({ scope: 'local' })
+  redirect('/auth/sign-in?notice=verified')
 }
 
 export async function resetPassword(form: FormData) {
   const password = field(form, 'password')
-  if (!validPassword(password) || password !== field(form, 'confirmation')) {
+  if (!validPassword(password)) {
     redirect('/auth/reset-password?notice=details')
   }
   const auth = await authClient()
@@ -80,5 +100,6 @@ export async function resetPassword(form: FormData) {
   if (!user?.email_confirmed_at || user.is_anonymous) redirect('/auth/forgot-password?notice=expired')
   const { error } = await auth.auth.updateUser({ password })
   if (error) redirect('/auth/reset-password?notice=error')
-  redirect('/organizer?notice=password-updated')
+  await auth.auth.signOut({ scope: 'local' })
+  redirect('/auth/reset-password?notice=updated')
 }

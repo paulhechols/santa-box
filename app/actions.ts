@@ -13,11 +13,11 @@ function readField(form: FormData, field: string) {
 
 export async function signIn() {
   const auth = await authClient()
-  if (!auth) redirect('/?notice=setup')
+  if (!auth) redirect('/auth/sign-in?notice=setup')
   const { data, error } = await auth.auth.signInWithOAuth({
     provider: 'google', options: { redirectTo: new URL('/auth/callback', appUrl()).href },
   })
-  if (error || !data.url) redirect('/?notice=auth')
+  if (error || !data.url) redirect('/auth/sign-in?notice=auth')
   redirect(data.url)
 }
 
@@ -110,4 +110,16 @@ export async function deleteExchange(exchange: string) {
   const { data, error } = await db.rpc('santa_delete_exchange', { owner, exchange })
   if (error) redirect('/organizer?notice=delete-failed')
   redirect(data ? '/organizer?notice=deleted' : '/organizer?notice=delete-missing')
+}
+
+export async function renameExchange(exchange: string, form: FormData) {
+  const owner = await requireOrganizer()
+  if (!isToken(exchange)) redirect('/organizer?notice=rename-missing')
+  const name = readField(form, 'name')
+  if (!name || name.length > 100) redirect('/organizer?notice=name')
+  const db = database()
+  if (!db) redirect('/organizer?notice=rename-failed')
+  const { data, error } = await db.rpc('santa_rename_exchange', { owner, exchange, exchange_name: name })
+  if (error) redirect('/organizer?notice=rename-failed')
+  redirect(data ? '/organizer?notice=renamed' : '/organizer?notice=rename-missing')
 }

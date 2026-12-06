@@ -31,17 +31,20 @@ export async function authClient() {
   })
 }
 
-export async function requireOrganizer() {
+export async function currentOrganizer() {
   const auth = await authClient()
-  if (!auth) redirect('/?notice=setup')
+  if (!auth) return null
   const { data: { user } } = await auth.auth.getUser()
   const verifiedOrganizer = user?.identities?.some(({ provider }) =>
     provider === 'google' || (provider === 'email' && Boolean(user.email_confirmed_at)),
   )
-  if (!user || user.is_anonymous || !verifiedOrganizer) {
-    redirect('/?notice=signin')
-  }
-  return user.id
+  return user && !user.is_anonymous && verifiedOrganizer ? user.id : null
+}
+
+export async function requireOrganizer() {
+  const owner = await currentOrganizer()
+  if (!owner) redirect('/auth/sign-in')
+  return owner
 }
 
 export function database() {

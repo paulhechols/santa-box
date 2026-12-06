@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { ExchangeMenu } from './exchange-menu'
 import { createExchange, drawExchange, emailInvitation, signOut } from '@/app/actions'
 import { SiteHeader } from '@/app/site-header'
 import { appUrl, database, requireOrganizer } from '@/lib/supabase'
@@ -12,7 +12,6 @@ const notices: Record<string, string> = {
   error: 'The exchange action could not be completed.',
   too_few: 'At least two Gift Givers must join before you draw names.',
   drawn: 'Names have been drawn. Refresh this page to check delivery status.',
-  'password-updated': 'Your password was updated.',
   'invite-address': 'Enter a valid email address to send an invitation.',
   'invite-unavailable': 'Emailing invitations is unavailable for this address. You can still copy and share the link.',
   'invite-accepted': 'The email provider accepted your invitation for sending.',
@@ -21,12 +20,15 @@ const notices: Record<string, string> = {
   'invite-limited': 'You’ve reached the invitation email limit. Try again later or share the link directly.',
   'invite-unknown': 'We couldn’t confirm the invitation email was sent. Check with the recipient or share the link directly.',
   'invite-failed': 'We couldn’t send the invitation. Try again or share the link directly.',
+  renamed: 'Exchange renamed.',
+  'rename-failed': 'We couldn’t rename the exchange. Open the menu and try again.',
+  'rename-missing': 'That exchange is no longer available. Choose an exchange from your dashboard.',
   deleted: 'Exchange deleted.',
   'delete-failed': 'We couldn’t delete the exchange. Try again.',
   'delete-missing': 'That exchange is no longer available.',
 }
 
-const successNotices = new Set(['drawn', 'password-updated', 'invite-accepted', 'deleted'])
+const successNotices = new Set(['drawn', 'invite-accepted', 'renamed', 'deleted'])
 
 const statuses: Record<DeliveryState, string> = {
   accepted: 'Accepted by email provider', queued: 'Queued', sending: 'Sending',
@@ -38,8 +40,11 @@ function ExchangeCard({ exchange }: { exchange: Exchange }) {
   return (
     <section className="panel exchange-card">
       <div className="exchange-heading">
-        <div><h2>{exchange.name}</h2><p>{exchange.participants} {exchange.participants === 1 ? 'Gift Giver' : 'Gift Givers'} joined</p></div>
-        <span className={drawn ? 'badge badge-neutral' : 'badge'}>{drawn ? 'Names drawn' : 'Invitation open'}</span>
+        <div className="exchange-card-top">
+          <span className={drawn ? 'badge badge-neutral' : 'badge'}>{drawn ? 'Names drawn' : 'Invitation open'}</span>
+          <ExchangeMenu id={exchange.id} name={exchange.name} />
+        </div>
+        <div className="exchange-card-title"><h2>{exchange.name}</h2><p>{exchange.participants} {exchange.participants === 1 ? 'Gift Giver' : 'Gift Givers'} joined</p></div>
       </div>
       {drawn ? (
         <div className="delivery">
@@ -67,7 +72,6 @@ function ExchangeCard({ exchange }: { exchange: Exchange }) {
           </form>
         </div>
       )}
-      <Link className="delete-exchange-link" href={`/organizer/delete/${exchange.id}`}>Delete exchange</Link>
     </section>
   )
 }
@@ -77,14 +81,15 @@ export default async function Organizer({ searchParams }: { searchParams: Promis
   const { notice } = await searchParams
   const db = database()
   const { data, error } = await db?.rpc('santa_dashboard', { owner }) ?? {}
-  const message = notice && Object.hasOwn(notices, notice) ? notices[notice] : null
+  const success = Boolean(notice && successNotices.has(notice))
+  const message = typeof notice === 'string' && Object.hasOwn(notices, notice) ? notices[notice] : null
 
   return (
     <>
       <SiteHeader />
       <main className="organizer-page">
         <div className="organizer-heading"><h1>Your exchanges</h1><form action={signOut}><button className="secondary">Sign out</button></form></div>
-        {message && <p className={`notice ${notice && successNotices.has(notice) ? 'notice-success' : 'notice-error'}`} role="status">{message}</p>}
+        {message && <p className={`notice ${success ? 'notice-success' : 'notice-error'}`} role="status">{success && <img src="/brand/success.svg" width={16} height={16} alt="" />}{message}</p>}
         {!db && <p>Exchange storage needs a Supabase server key.</p>}
         {error && <p>Exchanges could not be loaded. Check the Supabase migration and server configuration.</p>}
         {db && !error && (

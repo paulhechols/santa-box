@@ -17,7 +17,7 @@ export default async function ConfirmPage({ searchParams }: {
         <input type="hidden" name="token_hash" value={token_hash} />
         <input type="hidden" name="type" value={type} />
         <button>{recovery ? 'Continue to password reset' : 'Confirm email'}</button>
-      </form> : <p><Link href="/auth/sign-in">Sign in</Link> · <Link href="/auth/forgot-password">Request a reset link</Link></p>}
+      </form> : <div className="account-recovery-links"><Link className="account-link" href="/auth/verify-email">Request a new verification email</Link><Link className="account-link" href="/auth/forgot-password">Request a reset link</Link></div>}
     </AuthPanel>
   )
 }
