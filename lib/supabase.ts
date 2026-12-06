@@ -35,7 +35,10 @@ export async function requireOrganizer() {
   const auth = await authClient()
   if (!auth) redirect('/?notice=setup')
   const { data: { user } } = await auth.auth.getUser()
-  if (!user || user.is_anonymous || !user.identities?.some(({ provider }) => provider === 'google')) {
+  const verifiedOrganizer = user?.identities?.some(({ provider }) =>
+    provider === 'google' || (provider === 'email' && Boolean(user.email_confirmed_at)),
+  )
+  if (!user || user.is_anonymous || !verifiedOrganizer) {
     redirect('/?notice=signin')
   }
   return user.id

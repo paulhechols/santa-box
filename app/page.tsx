@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { signIn } from './actions'
 import { SiteHeader } from './site-header'
 
@@ -23,7 +24,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
           <div className="home-intro">
             <h1>Secret Santa,<br />wrapped up.</h1>
             <p>Start an exchange, share one invite link, and let Santa Box draw the names.</p>
-            <form action={signIn}><button>Continue with Google</button></form>
+            <div className="home-sign-in"><form action={signIn}><button>Continue with Google</button></form><Link href="/auth/sign-up">Sign up with email</Link></div>
           </div>
           <div className="hero-preview" aria-hidden="true">
             <img className="hero-parcel" src="/brand/parcel.svg" width={219} height={196} alt="" />

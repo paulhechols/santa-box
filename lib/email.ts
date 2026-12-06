@@ -4,25 +4,32 @@ import { setTimeout } from 'node:timers/promises'
 import type { DeliveryState } from './database.types'
 import { appUrl, database } from './supabase'
 
-async function sendAssignment(key: string, from: string, assignment: {
-  giver_id: string
+export function exchangeEmailSettings() {
+  const key = process.env.RESEND_API_KEY
+  const from = process.env.ASSIGNMENT_EMAIL_FROM
+  if (process.env.ASSIGNMENT_EMAIL_ENABLED !== 'true' || !key || !from) return null
+  return { key, from, onlyEmail: process.env.ASSIGNMENT_EMAIL_TEST_TO?.trim().toLowerCase() || null }
+}
+
+export async function sendExchangeEmail(settings: { key: string; from: string }, message: {
   email: string
-  private_token: string
+  subject: string
+  text: string
+  idempotencyKey: string
 }): Promise<{ state: DeliveryState; id: string | null }> {
-  const link = new URL(`/wishlist/${assignment.private_token}`, appUrl()).href
   try {
     const response = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${key}`,
+        Authorization: `Bearer ${settings.key}`,
         'Content-Type': 'application/json',
-        'Idempotency-Key': `santa-box-assignment/${assignment.giver_id}`,
+        'Idempotency-Key': message.idempotencyKey,
       },
       body: JSON.stringify({
-        from,
-        to: [assignment.email],
-        subject: 'Your Santa Box assignment is ready',
-        text: `Names have been drawn! Open your private link to see who you’re shopping for and their wishlist.\n\n${link}`,
+        from: settings.from,
+        to: [message.email],
+        subject: message.subject,
+        text: message.text,
       }),
       signal: AbortSignal.timeout(4000),
     })
@@ -39,20 +46,24 @@ async function sendAssignment(key: string, from: string, assignment: {
 }
 
 export async function dispatchAssignments(exchange: string | null) {
-  const key = process.env.RESEND_API_KEY
-  const from = process.env.ASSIGNMENT_EMAIL_FROM
-  if (process.env.ASSIGNMENT_EMAIL_ENABLED !== 'true' || !key || !from) return
+  const settings = exchangeEmailSettings()
+  if (!settings) return
   const db = database()
   if (!db) throw new Error('Assignment email storage is not configured')
-  const onlyEmail = process.env.ASSIGNMENT_EMAIL_TEST_TO?.trim().toLowerCase() || null
 
   const deadline = Date.now() + 45_000
   while (Date.now() < deadline) {
-    const { data, error } = await db.rpc('santa_claim_email', { exchange, only_email: onlyEmail }).maybeSingle()
+    const { data, error } = await db.rpc('santa_claim_email', { exchange, only_email: settings.onlyEmail }).maybeSingle()
     if (error) throw new Error('Could not claim an assignment email')
     if (!data) return
 
-    const { state, id } = await sendAssignment(key, from, data)
+    const link = new URL(`/wishlist/${data.private_token}`, appUrl()).href
+    const { state, id } = await sendExchangeEmail(settings, {
+      email: data.email,
+      subject: 'Your Santa Box assignment is ready',
+      text: `Names have been drawn! Open your private link to see who you’re shopping for and their wishlist.\n\n${link}`,
+      idempotencyKey: `santa-box-assignment/${data.giver_id}`,
+    })
     const { error: finishError } = await db.rpc('santa_finish_email', {
       giver: data.giver_id, result: state, message_id: id,
     })

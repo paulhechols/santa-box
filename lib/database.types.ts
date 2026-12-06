@@ -24,6 +24,12 @@ export type Database = {
         Args: { exchange: string | null; only_email: string | null }
         Returns: { giver_id: string; email: string; private_token: string }[]
       }
+      santa_reserve_invite_email: {
+        Args: { owner: string; exchange: string; recipient: string }
+        Returns: { status: 'ok' | 'closed' | 'duplicate' | 'limited'; reservation: string | null; invite_token: string | null }[]
+      }
+      santa_release_invite_email: { Args: { owner: string; reservation: string }; Returns: undefined }
+      santa_delete_exchange: { Args: { owner: string; exchange: string }; Returns: boolean }
       santa_finish_email: { Args: { giver: string; result: DeliveryState; message_id: string | null }; Returns: undefined }
     }
   }

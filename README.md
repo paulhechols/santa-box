@@ -72,3 +72,17 @@ After redeploying, sign in as organizer A and create an exchange. Sign in as org
 The app starts processing email immediately after a draw. Vercel also calls `GET /api/email/process` at 15:00 UTC daily with `Authorization: Bearer <CRON_SECRET>` to drain backlog. Use a scheduler with a shorter interval if the app needs quicker retries. Rate-limited emails return to the queue. Requests with uncertain provider outcomes are marked unknown instead of being resent automatically.
 
 [Resend domain setup](https://resend.com/docs/dashboard/domains/introduction) · [SMS follow-up](https://github.com/paulhechols/santa-box/issues/9)
+
+## Organizer accounts, invitations, and deletion
+
+Email and password use the same Supabase organizer accounts and owner IDs as Google sign-in. Gift Givers still use the invitation link without creating an account.
+
+Before releasing email signup to production:
+
+1. In Supabase Authentication, enable the Email provider, new user signup, and **Confirm email**. Configure custom SMTP for Auth emails (Resend can use the existing verified sending domain). This is separate from the app's Resend API configuration.
+2. In the **Confirm signup** template, link to `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`. In the **Reset password** template, link to `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery`. Add the exact `/auth/confirm` URL to the Supabase redirect allowlist for each environment where password reset is enabled. Keep the existing Google callback.
+3. Apply `20261206174000_organizer_tools.sql` before deploying. Test a new email account, confirmation, sign-in, password reset, and an existing Google organizer. Send a single invitation to a controlled address, then delete a disposable test exchange and confirm that its join and private links no longer work.
+
+Invitation emails reuse the transactional email configuration. While a test inbox restriction is present, it applies to invitations as well. Organizers can send one invitation per address per open exchange, with up to 20 send attempts per organizer per hour. The shareable invitation link is still available. Only the owner can permanently delete an exchange, including its Gift Givers, assignments, and queued delivery records.
+
+[Supabase password authentication](https://supabase.com/docs/guides/auth/passwords) · [Supabase custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
