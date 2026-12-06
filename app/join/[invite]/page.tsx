@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic'
 
 const notices: Record<string, string> = {
   details: 'Enter a name up to 80 characters and a wishlist up to 2,000 characters.',
-  phone: 'Use a phone number with a country code, like +12025550123.',
+  phone: 'Enter a 10-digit U.S. number or include + and the country code.',
   duplicate: 'This number already has an SMS opt-in for the exchange.',
   error: 'Your entry could not be saved. Please try again.',
 }
@@ -35,7 +35,10 @@ export default async function InvitePage({ params, searchParams }: {
           <form action={joinExchange.bind(null, invite)}>
             <label>Your name<input name="name" autoComplete="name" maxLength={80} required /></label>
             <label>Your wishlist <textarea name="wishlist" maxLength={2000} rows={5} /></label>
-            <label>Mobile number for SMS (optional)<input name="phone" type="tel" autoComplete="tel" maxLength={16} placeholder="+12025550123" /></label>
+            <label>Mobile number for SMS (optional)
+              <input name="phone" type="tel" autoComplete="tel" maxLength={32} placeholder="(202) 555-0123" aria-describedby="phone-hint" />
+            </label>
+            <small id="phone-hint">For international numbers, start with + and the country code.</small>
             <label className="consent"><input name="sms" type="checkbox" />
               <span>Text me one Santa Box assignment message at this number. Message and data rates may apply. Reply STOP to opt out.</span>
             </label>
