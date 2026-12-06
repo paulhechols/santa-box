@@ -6,8 +6,8 @@ export const dynamic = 'force-dynamic'
 
 const notices: Record<string, string> = {
   details: 'Enter a name up to 80 characters and a wishlist up to 2,000 characters.',
-  phone: 'Use a phone number with a country code, like +12025550123.',
-  duplicate: 'This number already has an SMS opt-in for the exchange.',
+  email: 'Enter a valid email address.',
+  duplicate: 'This email address has already joined this exchange.',
   error: 'Your entry could not be saved. Please try again.',
 }
 
@@ -30,15 +30,15 @@ export default async function InvitePage({ params, searchParams }: {
       <h1>{data.name}</h1>
       {data.is_open ? (
         <>
-          <p>Add your name and wishlist to join the exchange.</p>
+          <p>Add your name and wishlist to join as a Gift Giver.</p>
           {message && <p className="notice" role="status">{message}</p>}
           <form action={joinExchange.bind(null, invite)}>
             <label>Your name<input name="name" autoComplete="name" maxLength={80} required /></label>
             <label>Your wishlist <textarea name="wishlist" maxLength={2000} rows={5} /></label>
-            <label>Mobile number for SMS (optional)<input name="phone" type="tel" autoComplete="tel" maxLength={16} placeholder="+12025550123" /></label>
-            <label className="consent"><input name="sms" type="checkbox" />
-              <span>Text me one Santa Box assignment message at this number. Message and data rates may apply. Reply STOP to opt out.</span>
+            <label>Email address (optional)
+              <input name="email" type="email" autoComplete="email" maxLength={254} aria-describedby="email-hint" />
             </label>
+            <small id="email-hint">Add your email to receive one message with a private link to your recipient’s wishlist after the draw. You can also bookmark your private link.</small>
             <button>Join exchange</button>
           </form>
         </>

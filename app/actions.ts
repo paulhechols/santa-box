@@ -2,8 +2,8 @@
 
 import { redirect } from 'next/navigation'
 import { after } from 'next/server'
-import { appUrl, authClient, database, isPhone, isToken, requireOrganizer } from '@/lib/supabase'
-import { dispatchAssignments } from '@/lib/sms'
+import { appUrl, authClient, database, isToken, requireOrganizer } from '@/lib/supabase'
+import { dispatchAssignments } from '@/lib/email'
 
 function readField(form: FormData, field: string) {
   const value = form.get(field)
@@ -60,13 +60,15 @@ export async function joinExchange(invite: string, form: FormData) {
   const path = `/join/${invite}`
   const name = readField(form, 'name')
   const wishlist = readField(form, 'wishlist')
-  const phone = form.get('sms') === 'on' ? readField(form, 'phone') : null
+  const email = readField(form, 'email').toLowerCase()
   if (!name || name.length > 80 || wishlist.length > 2000) redirect(`${path}?notice=details`)
-  if (phone !== null && !isPhone(phone)) redirect(`${path}?notice=phone`)
+  if (email && (email.length > 254 || !/^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$/.test(email))) {
+    redirect(`${path}?notice=email`)
+  }
   const db = database()
   if (!db) redirect(`${path}?notice=setup`)
-  const { data, error } = await db.rpc('santa_join', {
-    invite_token: invite, guest_name: name, guest_wishlist: wishlist, phone,
+  const { data, error } = await db.rpc('santa_join_email', {
+    invite_token: invite, guest_name: name, guest_wishlist: wishlist, email: email || null,
   })
   if (error?.code === '23505') redirect(`${path}?notice=duplicate`)
   if (error) redirect(`${path}?notice=error`)

@@ -1,6 +1,6 @@
 # Santa Box
 
-Organizers sign in with Google and share an exchange invitation. Guests join and submit a wishlist in their browser without an account. When the organizer draws names, each guest’s private link opens their assigned recipient’s wishlist. Guests who opt in also receive that link by SMS once live delivery is enabled.
+Organizers sign in with Google and share an exchange invitation. Gift Givers join and submit a wishlist in their browser without an account. When the organizer draws names, each guest’s private link opens their assigned recipient’s wishlist. Gift Givers who provide an email address also receive that link by email after the draw when delivery is enabled.
 
 ## Local development
 
@@ -19,7 +19,7 @@ Open `http://localhost:3000`. The build and landing page work with empty credent
 ## 1. Supabase
 
 1. Open project `yvxvcfneookpgjdsoduf` in the Square 205 organization. Its URL is `https://yvxvcfneookpgjdsoduf.supabase.co`.
-2. Apply the checked-in migration with the Supabase CLI against the linked project. This requires Supabase CLI authentication, project access, and database credentials if prompted.
+2. Apply the checked-in migrations with the Supabase CLI against the linked project. This requires Supabase CLI authentication, project access, and database credentials if prompted.
 
    ```sh
    npx supabase login
@@ -52,21 +52,23 @@ Add these **Production** variables before redeploying. Use `.env.local` for deve
 | `NEXT_PUBLIC_SUPABASE_URL` | `https://yvxvcfneookpgjdsoduf.supabase.co` |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key |
 | `SUPABASE_SECRET_KEY` | Supabase server secret key |
-| `SMS_PROVIDER` | `test` until the controlled delivery test |
-| `SMS_SENDER_APPROVED` | `false` until provider approval |
-| `SMS_DELIVERY_VERIFIED` | `false` until the controlled test passes |
+| `ASSIGNMENT_EMAIL_ENABLED` | `false` until Resend is configured |
+| `RESEND_API_KEY` | Resend sending key, stored as a server secret |
+| `ASSIGNMENT_EMAIL_FROM` | For example, `Santa Box <gifts@mail.santabox.io>` |
+| `ASSIGNMENT_EMAIL_TEST_TO` | An address you control during the production smoke test |
 | `CRON_SECRET` | A randomly generated server secret of at least 16 characters |
 
-After redeploying, sign in as organizer A and create an exchange. Sign in as organizer B in a different browser profile and verify that A’s exchange is absent. Open A’s invitation while signed out and join twice with different wishlists. Draw as A and check each private guest link against the expected wishlist. Confirm that A sees only guest counts and aggregate SMS delivery statuses after the draw.
+After redeploying, sign in as organizer A and create an exchange. Sign in as organizer B in a different browser profile and verify that A’s exchange is absent. Open A’s invitation while signed out and join twice with different wishlists. Draw as A and check each private guest link against the expected wishlist. Confirm that A sees only guest counts and aggregate assignment email statuses after the draw.
 
 [Vercel project settings](https://vercel.com/docs/project-configuration/project-settings)
 
-## 4. SMS setup and release gate
+## 4. Assignment email setup
 
-- **Development.** Set `SMS_PROVIDER=test` and opt in with a fictional number such as `+12025550123` (any number in `+12025550100`–`+12025550199`). The result is **Simulated** and makes no provider request. Other opt-in numbers stay queued while test mode is active. Check the actual wishlist from the private link returned by the join flow.
-- **Dialpad.** Obtain SMS API access and an approved messaging campaign and sender. Set `DIALPAD_API_KEY`, `DIALPAD_FROM_NUMBER` to the approved E.164 number, and `DIALPAD_WEBHOOK_SECRET`. Register `https://santabox.io/api/sms/dialpad` as a signed webhook using that exact secret and subscribe to outbound SMS status updates (`status=true`). Keep message content export disabled. Select `SMS_PROVIDER=dialpad`.
-- **Telnyx fallback.** Configure a messaging profile with an approved SMS-capable number and any required campaign registration. Set `TELNYX_API_KEY`, `TELNYX_FROM_NUMBER` to that E.164 number, and `SMS_PROVIDER=telnyx`. The worker polls Telnyx for final status. Provider choice is explicit so a timeout never triggers a duplicate text through the fallback.
-- **Controlled delivery test.** After sender approval, set `SMS_SENDER_APPROVED=true`, keep `SMS_DELIVERY_VERIFIED=false`, and set `SMS_SMOKE_TEST_TO` to a consenting tester’s E.164 number. Only that number can receive a real text in this mode. Draw a new test exchange, confirm the handset receives exactly one SMS, open the link in a signed-out browser and confirm it opens the assigned recipient’s wishlist, and verify that the organizer sees **Delivered**. Confirm that a guest who did not opt in receives no text. Then remove `SMS_SMOKE_TEST_TO`, set `SMS_DELIVERY_VERIFIED=true`, and redeploy. Repeat the controlled test before enabling a different sender or provider.
-- **Background delivery.** The app starts processing the queue after the draw. The checked-in Vercel schedule calls `GET /api/sms/process` daily at `15:00 UTC` to process remaining messages and check Telnyx status. For faster processing, use `* * * * *` on a Vercel plan that supports minute-level schedules, or configure a scheduler to call the same endpoint with `Authorization: Bearer <CRON_SECRET>`. A provider timeout or interrupted request can leave a message marked **Delivery unknown**. Check the provider record before taking any action that could send it again.
+1. Add `mail.santabox.io` as a sending domain in Resend. Add the exact DNS records it displays at GoDaddy and wait for verification. Leave open and click tracking off for private wishlist links.
+2. Create a sending-only Resend API key for that domain and set the production email variables above. Set `ASSIGNMENT_EMAIL_ENABLED=true` with `ASSIGNMENT_EMAIL_TEST_TO` set to your inbox and redeploy.
+3. Create a fresh exchange. Join with the controlled email address for one Gift Giver, leave email empty for the other, and draw. Verify exactly one message arrives, its private link opens the correct wishlist while signed out, and the organizer only sees aggregate `Accepted by email provider` status. Provider acceptance does not confirm inbox delivery.
+4. Remove `ASSIGNMENT_EMAIL_TEST_TO` and redeploy to enable sending to additional addresses. An existing exchange still works through its private links. Gift Givers who joined before email was introduced have no email address on file and receive no assignment email.
 
-[Dialpad send API](https://developers.dialpad.com/reference/smssend) · [Dialpad delivery events](https://developers.dialpad.com/docs/sms-events) · [Telnyx messages API](https://developers.telnyx.com/api-reference/messages/send-a-message) · [Vercel cron limits](https://vercel.com/docs/cron-jobs/usage-and-pricing)
+The app starts processing email immediately after a draw. Vercel also calls `GET /api/email/process` at 15:00 UTC daily with `Authorization: Bearer <CRON_SECRET>` to drain backlog. Use a scheduler with a shorter interval if the app needs quicker retries. Rate-limited emails return to the queue. Requests with uncertain provider outcomes are marked unknown instead of being resent automatically.
+
+[Resend domain setup](https://resend.com/docs/dashboard/domains/introduction) · [SMS follow-up](https://github.com/paulhechols/santa-box/issues/9)

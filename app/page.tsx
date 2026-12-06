@@ -15,7 +15,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
       <p>Start an exchange, share one invitation, and let Santa Box draw the names.</p>
       <form action={signIn}><button>Continue with Google</button></form>
       {message && <p className="notice" role="status">{message}</p>}
-      <p>Joining an exchange? Open your organizer’s invitation link. Guests can join without an account.</p>
+      <p>Joining an exchange? Open your organizer’s invitation link. Gift Givers can join without an account.</p>
     </section>
   )
 }

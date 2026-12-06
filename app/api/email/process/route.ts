@@ -1,5 +1,5 @@
 import { timingSafeEqual } from 'node:crypto'
-import { dispatchAssignments, refreshTelnyxStatuses } from '@/lib/sms'
+import { dispatchAssignments } from '@/lib/email'
 
 export const maxDuration = 60
 
@@ -11,6 +11,10 @@ export async function GET(request: Request) {
   if (!secret || supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
     return new Response(null, { status: 401, headers })
   }
-  const results = await Promise.allSettled([dispatchAssignments(null), refreshTelnyxStatuses()])
-  return new Response(null, { status: results.some(({ status }) => status === 'rejected') ? 503 : 204, headers })
+  try {
+    await dispatchAssignments(null)
+    return new Response(null, { status: 204, headers })
+  } catch {
+    return new Response(null, { status: 503, headers })
+  }
 }
