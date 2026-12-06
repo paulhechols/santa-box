@@ -279,6 +279,7 @@ button:disabled { background: #efe7e0; color: var(--muted); cursor: default; }
   .exchange-card-top { grid-area: 1 / 1; }
   .exchange-card-title { grid-area: 2 / 1; }
   .exchange-dialog { padding: 20px; }
+}
 
 .site-footer {
   width: min(calc(100% - 2 * var(--page-gutter)), 1280px);
