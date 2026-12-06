@@ -35,3 +35,5 @@ button:hover { background: #1f392f; }
 .notice { border-left: .25rem solid var(--berry); padding-left: .8rem; }
 .wishlist { white-space: pre-wrap; overflow-wrap: anywhere; }
 .stats { display: flex; gap: .4rem 1.2rem; flex-wrap: wrap; padding: 0; list-style: none; }
+.wishlist-product { display: inline-flex; align-items: center; gap: .6rem; max-width: 100%; vertical-align: middle; }
+.wishlist-product img { flex: none; object-fit: contain; border: 1px solid var(--line); border-radius: .35rem; background: white; }

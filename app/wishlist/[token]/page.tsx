@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import { WishlistItems } from './wishlist-items'
 import { database, isToken } from '@/lib/supabase'
 
 export const dynamic = 'force-dynamic'
@@ -17,7 +18,9 @@ export default async function PrivateWishlist({ params }: { params: Promise<{ to
       {data.recipient_name ? (
         <>
           <h1>{data.recipient_name}’s wishlist</h1>
-          <p className="wishlist">{data.wishlist || 'Your recipient left their wishlist open to surprises.'}</p>
+          {data.wishlist
+            ? <WishlistItems wishlist={data.wishlist} />
+            : <p>Your recipient left their wishlist open to surprises.</p>}
         </>
       ) : (
         <>

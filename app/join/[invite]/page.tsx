@@ -35,10 +35,10 @@ export default async function InvitePage({ params, searchParams }: {
           <form action={joinExchange.bind(null, invite)}>
             <label>Your name<input name="name" autoComplete="name" maxLength={80} required /></label>
             <label>Your wishlist <textarea name="wishlist" maxLength={2000} rows={5} /></label>
-            <label>Email address (optional)
-              <input name="email" type="email" autoComplete="email" maxLength={254} aria-describedby="email-hint" />
+            <label>Email address
+              <input name="email" type="email" autoComplete="email" maxLength={254} aria-describedby="email-hint" required />
             </label>
-            <small id="email-hint">Add your email to receive one message with a private link to your recipient’s wishlist after the draw. You can also bookmark your private link.</small>
+            <small id="email-hint">We’ll email you a private link to your recipient’s wishlist after names are drawn.</small>
             <button>Join exchange</button>
           </form>
         </>

@@ -62,13 +62,13 @@ export async function joinExchange(invite: string, form: FormData) {
   const wishlist = readField(form, 'wishlist')
   const email = readField(form, 'email').toLowerCase()
   if (!name || name.length > 80 || wishlist.length > 2000) redirect(`${path}?notice=details`)
-  if (email && (email.length > 254 || !/^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$/.test(email))) {
+  if (!email || email.length > 254 || !/^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$/.test(email)) {
     redirect(`${path}?notice=email`)
   }
   const db = database()
   if (!db) redirect(`${path}?notice=setup`)
   const { data, error } = await db.rpc('santa_join_email', {
-    invite_token: invite, guest_name: name, guest_wishlist: wishlist, email: email || null,
+    invite_token: invite, guest_name: name, guest_wishlist: wishlist, email,
   })
   if (error?.code === '23505') redirect(`${path}?notice=duplicate`)
   if (error) redirect(`${path}?notice=error`)
