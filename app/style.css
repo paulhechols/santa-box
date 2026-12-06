@@ -31,8 +31,6 @@ button:hover { background: #1f392f; }
 .quiet { background: transparent; color: #285744; border: 1px solid var(--line); }
 .quiet:hover { background: var(--line); }
 :focus-visible { outline: 3px solid var(--berry); outline-offset: 3px; }
-.consent { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: .65rem; font-weight: 400; line-height: 1.5; }
-.consent input { width: auto; margin-top: .3rem; }
 .heading { display: flex; justify-content: space-between; gap: 1rem; align-items: start; flex-wrap: wrap; }
 .notice { border-left: .25rem solid var(--berry); padding-left: .8rem; }
 .wishlist { white-space: pre-wrap; overflow-wrap: anywhere; }

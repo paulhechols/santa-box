@@ -1,4 +1,4 @@
 {
   "framework": "nextjs",
-  "crons": [{ "path": "/api/sms/process", "schedule": "0 15 * * *" }]
+  "crons": [{ "path": "/api/email/process", "schedule": "0 15 * * *" }]
 }
