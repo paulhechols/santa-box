@@ -197,3 +197,23 @@ button:disabled { background: #efe7e0; color: var(--muted); cursor: default; }
   .draw-form p { font-size: 13px; line-height: 18px; }
   .delivery-stats > div { min-height: 57px; }
 }
+
+.site-footer {
+  width: min(calc(100% - 2 * var(--page-gutter)), 1280px);
+  margin: 24px auto 0;
+  padding: 18px 0 24px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.feedback-page > p { color: var(--muted); margin-bottom: 18px; }
+.feedback-panel { display: grid; gap: 16px; padding: 24px; }
+.feedback-panel select {
+  width: 100%; min-height: 44px; padding: 10px 12px;
+  border: 1px solid var(--control); border-radius: 8px; background: var(--white);
+  color: var(--ink); font: 400 15px/22px 'Instrument Sans Variable', system-ui, sans-serif;
+}
+.feedback-panel [aria-live]:empty { display: none; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}

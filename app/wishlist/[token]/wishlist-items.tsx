@@ -44,11 +44,11 @@ type LinkDetails = { href: string; label: string; note: string }
 function WishlistLink({ href, label, note, preview }: LinkDetails & { preview?: ProductPreview | null }) {
   const domain = new URL(href).hostname.replace(/^www\./, '')
   return (
-    <a href={href} rel="noreferrer" className="item-row item-link">
+    <a href={href} target="_blank" rel="noopener noreferrer" className="item-row item-link">
       {preview?.image ? <ProductThumbnail image={preview.image} />
         : <span className="item-icon item-link-icon"><img src="/brand/link.svg" width={16} height={16} alt="" /></span>}
       <span className="item-details">
-        <strong>{preview?.title || label}</strong>
+        <strong>{preview?.title || label}<span className="visually-hidden"> (opens in a new tab)</span></strong>
         <small>{domain}</small>
         {note && <small>{note}</small>}
       </span>

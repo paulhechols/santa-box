@@ -72,3 +72,9 @@ After redeploying, sign in as organizer A and create an exchange. Sign in as org
 The app starts processing email immediately after a draw. Vercel also calls `GET /api/email/process` at 15:00 UTC daily with `Authorization: Bearer <CRON_SECRET>` to drain backlog. Use a scheduler with a shorter interval if the app needs quicker retries. Rate-limited emails return to the queue. Requests with uncertain provider outcomes are marked unknown instead of being resent automatically.
 
 [Resend domain setup](https://resend.com/docs/dashboard/domains/introduction) · [SMS follow-up](https://github.com/paulhechols/santa-box/issues/9)
+
+## Site feedback
+
+The footer links to the public feedback form. Set `FEEDBACK_TO_EMAIL` to the inbox designated for Santa Box in Vercel Production. The form uses the existing `RESEND_API_KEY` and `ASSIGNMENT_EMAIL_FROM`. Feedback always goes to the configured inbox. An optional visitor email becomes the reply-to address. The origin screen is reduced to a route name before sending, so invitation and wishlist tokens are excluded.
+
+Use a controlled inbox in a preview environment to test delivery. No database migration is required.
