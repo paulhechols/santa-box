@@ -4,7 +4,7 @@ import { SiteHeader } from './site-header'
 
 const productionUrl = 'https://santabox.io'
 const shareImage = {
-  url: '/santa-box-social-share.png',
+  url: '/santa-box-social-share-centered.png',
   width: 1200,
   height: 630,
   alt: 'Santa Box — Secret Santa, wrapped up.',
