@@ -1,0 +1,53 @@
+import 'server-only'
+
+import { createServerClient } from '@supabase/ssr'
+import { createClient } from '@supabase/supabase-js'
+import { cookies } from 'next/headers'
+import { redirect } from 'next/navigation'
+import type { Database } from './database.types'
+
+export function appUrl() {
+  return new URL(process.env.APP_URL ?? 'http://localhost:3000')
+}
+
+export async function authClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+  if (!url || !key) return null
+
+  const store = await cookies()
+  return createServerClient(url, key, {
+    cookies: {
+      getAll: () => store.getAll(),
+      setAll: (updates) => {
+        try {
+          for (const { name, value, options } of updates) store.set(name, value, options)
+        } catch (error) {
+          // Organizer page renders get refreshed cookies from the proxy.
+          if (!String(error).includes('Cookies can only be modified')) throw error
+        }
+      },
+    },
+  })
+}
+
+export async function requireOrganizer() {
+  const auth = await authClient()
+  if (!auth) redirect('/?notice=setup')
+  const { data: { user } } = await auth.auth.getUser()
+  if (!user || user.is_anonymous || !user.identities?.some(({ provider }) => provider === 'google')) {
+    redirect('/?notice=signin')
+  }
+  return user.id
+}
+
+export function database() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const key = process.env.SUPABASE_SECRET_KEY
+  return url && key ? createClient<Database>(url, key, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  }) : null
+}
+
+export const isToken = (value: string) => /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(value)
+export const isPhone = (value: string) => /^\+[1-9]\d{7,14}$/.test(value)
