@@ -1,6 +1,7 @@
 import 'server-only'
 
-import { appUrl, database, isPhone } from './supabase'
+import { isPhone } from './phone'
+import { appUrl, database } from './supabase'
 
 type SendResult = { state: 'accepted' | 'test'; id?: string }
 type SmsProvider = {

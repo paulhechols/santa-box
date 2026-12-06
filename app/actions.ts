@@ -2,7 +2,8 @@
 
 import { redirect } from 'next/navigation'
 import { after } from 'next/server'
-import { appUrl, authClient, database, isPhone, isToken, requireOrganizer } from '@/lib/supabase'
+import { appUrl, authClient, database, isToken, requireOrganizer } from '@/lib/supabase'
+import { normalizeGuestPhone } from '@/lib/phone'
 import { dispatchAssignments } from '@/lib/sms'
 
 function readField(form: FormData, field: string) {
@@ -60,9 +61,10 @@ export async function joinExchange(invite: string, form: FormData) {
   const path = `/join/${invite}`
   const name = readField(form, 'name')
   const wishlist = readField(form, 'wishlist')
-  const phone = form.get('sms') === 'on' ? readField(form, 'phone') : null
+  const wantsSms = form.get('sms') === 'on'
+  const phone = wantsSms ? normalizeGuestPhone(readField(form, 'phone')) : null
   if (!name || name.length > 80 || wishlist.length > 2000) redirect(`${path}?notice=details`)
-  if (phone !== null && !isPhone(phone)) redirect(`${path}?notice=phone`)
+  if (wantsSms && !phone) redirect(`${path}?notice=phone`)
   const db = database()
   if (!db) redirect(`${path}?notice=setup`)
   const { data, error } = await db.rpc('santa_join', {

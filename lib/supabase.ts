@@ -50,4 +50,3 @@ export function database() {
 }
 
 export const isToken = (value: string) => /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(value)
-export const isPhone = (value: string) => /^\+[1-9]\d{7,14}$/.test(value)

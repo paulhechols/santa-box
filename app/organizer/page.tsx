@@ -8,7 +8,7 @@ const notices: Record<string, string> = {
   name: 'Enter an exchange name between 1 and 100 characters.',
   setup: 'Exchange storage needs a Supabase server key.',
   error: 'The exchange action could not be completed.',
-  too_few: 'At least two guests must join before you draw names.',
+  too_few: 'At least two Gift Givers must join before you draw names.',
   drawn: 'Names have been drawn. Refresh this page to check delivery status.',
 }
 
@@ -40,7 +40,7 @@ export default async function Organizer({ searchParams }: { searchParams: Promis
       {data?.map((exchange) => (
         <section key={exchange.id} className="panel">
           <h2>{exchange.name}</h2>
-          <p>{exchange.participants} {exchange.participants === 1 ? 'guest' : 'guests'} joined</p>
+          <p>{exchange.participants} {exchange.participants === 1 ? 'Gift Giver' : 'Gift Givers'} joined</p>
           {exchange.drawn_at ? (
             <>
               <p><strong>SMS delivery</strong></p>
@@ -48,7 +48,7 @@ export default async function Organizer({ searchParams }: { searchParams: Promis
                 const count = exchange.delivery[state as keyof typeof statuses]
                 return count ? <li key={state}>{label} {count}</li> : null
               })}</ul>
-              {Object.keys(exchange.delivery).length === 0 && <p>No guests opted in to SMS.</p>}
+              {Object.keys(exchange.delivery).length === 0 && <p>No Gift Givers opted in to texts.</p>}
             </>
           ) : (
             <>
