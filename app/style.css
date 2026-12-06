@@ -163,7 +163,7 @@ button:disabled { background: #efe7e0; color: var(--muted); cursor: default; }
   .home-hero { border-radius: 12px; padding: 24px; display: block; }
   .home-intro h1 { font-size: 35px; line-height: 37px; letter-spacing: -1px; }
   .home-intro p { font-size: 15px; line-height: 22px; margin: 16px 0; }
-  .home-intro button, .organizer-grid button { justify-self: stretch; }
+  .organizer-create button, .draw-form button, .invitation-email-form button { justify-self: stretch; }
   .home-steps { display: grid; grid-template-columns: 1fr; gap: 18px; margin: 18px 0; }
   .home-steps > div { max-width: none; }
   .home-steps > div:nth-child(n) { justify-self: start; }
@@ -191,11 +191,108 @@ button:disabled { background: #efe7e0; color: var(--muted); cursor: default; }
   .organizer-create, .exchange-card { padding: 18px; }
   .organizer-create h2 { font-size: 18px; line-height: 24px; }
   .organizer-create form { gap: 14px; }
-  .exchange-heading { flex-direction: column; gap: 14px; }
-  .exchange-heading .badge { order: -1; }
   .draw-form { gap: 12px; }
   .draw-form p { font-size: 13px; line-height: 18px; }
   .delivery-stats > div { min-height: 57px; }
+}
+
+.header-sign-in { color: var(--cream); font-weight: 700; text-decoration: none; padding-block: 12px; }
+.share-exchange { display: grid; gap: 16px; }
+.invite-givers { display: grid; gap: 8px; }
+.invitation-link-control {
+  display: flex; align-items: center; padding-right: 2px;
+  background: var(--cream); border: 1px solid var(--control); border-radius: 8px;
+}
+.invitation-link-control input[readonly] { flex: 1; border: 0; text-overflow: ellipsis; }
+.invitation-copy {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  flex: none; min-width: 44px; padding: 0; background: transparent;
+  color: var(--spruce); font-size: 13px; font-weight: 600;
+}
+.invitation-copy[data-copied=true] { min-width: 78px; }
+.invitation-copy:hover { background: var(--mint); }
+
+.invitation-email-form { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; }
+
+.button-link {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
+  padding: 11px 15px; border-radius: 8px; border: 1px solid transparent;
+  background: var(--red); color: var(--cream); font-weight: 700; line-height: 20px; text-decoration: none;
+}
+.button-link:hover { background: var(--error); }
+.button-link.secondary { background: var(--cream); color: var(--spruce); border-color: var(--spruce); }
+.button-link.secondary:hover { background: var(--mint); }
+
+.account-page {
+  width: min(calc(100% - 2 * var(--page-gutter)), 980px);
+  margin: 44px auto; display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 460px);
+  gap: clamp(24px, 7.15vw, 80px); align-items: center;
+}
+.account-panel { display: grid; gap: 16px; padding: 32px; }
+.account-panel form { gap: 12px; }
+.account-panel form > button { justify-self: stretch; }
+.account-intro { display: grid; gap: 8px; }
+.account-intro p, .account-verify-hint { color: var(--muted); }
+.account-art { background: var(--mint); border-radius: 12px; min-height: 534px; display: grid; place-items: center; }
+.account-art img { width: min(calc(100% - 32px), 400px); height: auto; }
+.account-link { width: fit-content; font-weight: 700; text-decoration: none; }
+.account-link:hover { text-decoration: underline; }
+.account-password { position: relative; }
+.account-password input:not([type=hidden]) { padding-right: 66px; }
+.account-password button {
+  position: absolute; right: 4px; top: 0; padding-inline: 9px;
+  background: transparent; color: var(--spruce);
+}
+.account-password button:hover { text-decoration: underline; }
+.account-divider { display: flex; align-items: center; gap: 15px; color: var(--muted); font-size: 13px; }
+.account-divider::before, .account-divider::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
+.account-google { display: flex; justify-content: center; align-items: center; gap: 10px; color: var(--ink); border-color: var(--control); }
+.account-guest-note { padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; line-height: 18px; }
+.account-state-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: var(--mint); }
+.account-recovery-links { display: grid; gap: 12px; }
+
+.exchange-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
+.exchange-card-title { grid-area: 1 / 1; }
+.exchange-card-top { grid-area: 1 / 2; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.exchange-menu { position: relative; }
+.exchange-menu-toggle {
+  display: grid; place-items: center; width: 44px; padding: 0;
+  background: var(--cream); border-color: var(--line); color: var(--spruce);
+}
+.exchange-menu-toggle:hover, .exchange-menu-toggle[aria-expanded=true] { background: var(--mint); }
+.exchange-menu-options {
+  position: absolute; z-index: 1; top: calc(100% + 5px); right: 0;
+  min-width: 192px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--white); box-shadow: 0 8px 22px #22181a24;
+}
+.exchange-menu-options button {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  background: transparent; color: var(--ink); padding-inline: 6px; text-align: left; white-space: nowrap;
+}
+.exchange-menu-options button + button { border-top-color: var(--line); border-radius: 0; color: var(--error); }
+.exchange-menu-options button:hover { background: var(--cream); }
+.exchange-dialog {
+  width: min(calc(100% - 40px), 440px); max-height: calc(100% - 40px); margin: auto;
+  padding: 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--white); color: var(--ink);
+}
+.exchange-dialog::backdrop { background: #22181a66; }
+.exchange-dialog h2 { font-size: 26px; line-height: 32px; }
+.exchange-dialog p { margin: 6px 0 16px; color: var(--muted); overflow-wrap: anywhere; }
+.exchange-dialog-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; align-items: center; }
+.exchange-dialog-actions .secondary { min-height: 44px; background: var(--cream); }
+.exchange-dialog-actions .secondary:hover { background: var(--mint); }
+.exchange-delete-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; background: var(--error-bg); margin-bottom: 14px; }
+.organizer-page > .notice-success { display: flex; align-items: center; gap: 8px; }
+
+@media (max-width: 700px) {
+  .account-page { grid-template-columns: minmax(0, 1fr); margin: 32px auto; max-width: 440px; }
+  .account-panel { padding: 20px; }
+  .account-art { display: none; }
+  .invitation-email-form { grid-template-columns: 1fr; }
+  .exchange-heading { grid-template-columns: minmax(0, 1fr); }
+  .exchange-card-top { grid-area: 1 / 1; }
+  .exchange-card-title { grid-area: 2 / 1; }
+  .exchange-dialog { padding: 20px; }
 }
 
 .site-footer {

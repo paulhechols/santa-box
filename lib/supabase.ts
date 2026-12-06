@@ -31,14 +31,28 @@ export async function authClient() {
   })
 }
 
-export async function requireOrganizer() {
+async function organizerAccount() {
   const auth = await authClient()
-  if (!auth) redirect('/?notice=setup')
+  if (!auth) return null
   const { data: { user } } = await auth.auth.getUser()
-  if (!user || user.is_anonymous || !user.identities?.some(({ provider }) => provider === 'google')) {
-    redirect('/?notice=signin')
-  }
-  return user.id
+  const verifiedOrganizer = user?.identities?.some(({ provider }) =>
+    provider === 'google' || (provider === 'email' && Boolean(user.email_confirmed_at)),
+  )
+  return user && !user.is_anonymous && verifiedOrganizer ? user : null
+}
+
+export async function currentOrganizer() {
+  return (await organizerAccount())?.id ?? null
+}
+
+export async function requireOrganizerAccount() {
+  const user = await organizerAccount()
+  if (!user) redirect('/auth/sign-in')
+  return user
+}
+
+export async function requireOrganizer() {
+  return (await requireOrganizerAccount()).id
 }
 
 export function database() {
