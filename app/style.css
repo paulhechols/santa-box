@@ -130,7 +130,7 @@ button:disabled { background: #efe7e0; color: var(--muted); cursor: default; }
 .organizer-create, .exchange-card { padding: 24px; }
 .exchange-card { scroll-margin-top: 24px; }
 @media (prefers-reduced-motion: no-preference) {
-  .exchange-card:target { animation: exchange-created 1.8s ease-out; }
+  .exchange-card-created { animation: exchange-created 1.8s ease-out; }
   @keyframes exchange-created {
     0%, 20% { border-color: var(--spruce); box-shadow: 0 0 0 2px var(--spruce); }
     60% { border-color: var(--mint); box-shadow: 0 0 0 4px var(--mint); }
