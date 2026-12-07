@@ -58,6 +58,11 @@ document.head.appendChild(script);`}
       <SiteHeader showSignIn />
       <main className="home-page">
         <section className="home-hero">
+          <div className="home-hero-sparkles" aria-hidden="true">
+            <img src="/brand/sparkle.svg" width={48} height={49} alt="" />
+            <img src="/brand/sparkle.svg" width={48} height={49} alt="" />
+            <img src="/brand/sparkle-small.svg" width={18} height={19} alt="" />
+          </div>
           <div className="home-intro">
             <h1>Secret Santa,<br />wrapped up.</h1>
             <p>Start an exchange, share one invite link, and let Santa Box draw the names.</p>
