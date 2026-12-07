@@ -1,3 +1,5 @@
+import { ExclusionFields } from '@/app/exclusion-fields'
+import { ExchangeDetails } from '@/app/exchange-details'
 import { notFound } from 'next/navigation'
 import { joinExchange } from '@/app/actions'
 import { SiteHeader } from '@/app/site-header'
@@ -8,6 +10,7 @@ export const dynamic = 'force-dynamic'
 const notices: Record<string, string> = {
   details: 'Enter a name up to 80 characters and a wishlist up to 2,000 characters.',
   email: 'Enter a valid email address.',
+  exclusions: 'Use up to 10 other names and 80 characters per name.',
   duplicate: 'This email address has already joined this exchange.',
   error: 'Your entry could not be saved. Please try again.',
 }
@@ -21,6 +24,7 @@ export default async function InvitePage({ params, searchParams }: {
   const db = database()
   const result = await db?.rpc('santa_invite', { invite_token: invite }).maybeSingle()
   if (result?.error) throw new Error('Could not look up invitation')
+  const details = (await db?.rpc('santa_exchange_details', { invite_token: invite }))?.data
   const data = result?.data
   if (db && !data) notFound()
   const { notice } = await searchParams
@@ -37,6 +41,7 @@ export default async function InvitePage({ params, searchParams }: {
               <span className="badge">You’re invited</span>
               <h1>{data.name}</h1>
               <p>Enter your details and add gift ideas before you join.</p>
+              <ExchangeDetails details={details} />
             </div>
             <form className="panel invite-form" action={joinExchange.bind(null, invite)}>
               {message && !emailError && <p className="notice notice-error" role="status">{message}</p>}
@@ -55,6 +60,11 @@ export default async function InvitePage({ params, searchParams }: {
                   <textarea name="wishlist" maxLength={2000} rows={3} placeholder="Type an idea or paste a link" aria-describedby="wishlist-hint wishlist-limit" />
                 </label>
                 <small id="wishlist-limit">Up to 2,000 characters.</small>
+              </section>
+              <section className="wishlist-entry" aria-labelledby="join-exclusions">
+                <h2 id="join-exclusions">Draw exclusions</h2>
+                <p>Add names even if those people haven’t joined yet.</p>
+                <ExclusionFields />
               </section>
               <button>Join exchange</button>
             </form>

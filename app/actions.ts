@@ -6,7 +6,12 @@ import { after } from 'next/server'
 import { appUrl, authClient, database, isToken, requireOrganizer, requireOrganizerAccount } from '@/lib/supabase'
 import { dispatchAssignments, exchangeEmailSettings, sendExchangeEmail } from '@/lib/email'
 import { normalizeEmail, parseInvitationRecipients } from '@/lib/email-address'
-import { invitationContent } from '@/lib/invitation-content'
+import { exchangeDetailsText } from '@/lib/exchange-details'
+import { dispatchExchangeUpdates } from '@/lib/exchange-updates'
+import { readGuestExclusions } from '@/lib/draw-exclusions'
+import { suggestExclusionName } from '@/lib/exclusion-suggestions'
+import { invitationContent, invitationFooter } from '@/lib/invitation-content'
+import { exchangeEmailContent } from '@/lib/exchange-email-content'
 
 function readField(form: FormData, field: string) {
   const value = form.get(field)
@@ -46,6 +51,7 @@ export async function drawExchange(form: FormData) {
   const db = database()
   if (!db) redirect('/organizer?notice=setup')
   const { data, error } = await db.rpc('santa_draw', { owner, exchange })
+  if (data === 'unresolved' || data === 'impossible') redirect(`/organizer/${exchange}/review?notice=${data}`)
   if (data === 'too_few') redirect('/organizer?notice=too_few')
   if (error || (data !== 'ok' && data !== 'drawn')) redirect('/organizer?notice=error')
   after(async () => {
@@ -70,8 +76,10 @@ export async function joinExchange(invite: string, form: FormData) {
   }
   const db = database()
   if (!db) redirect(`${path}?notice=setup`)
-  const { data, error } = await db.rpc('santa_join_email', {
-    invite_token: invite, guest_name: name, guest_wishlist: wishlist, email,
+  const exclusions = readGuestExclusions(form)
+  if (!exclusions) redirect(`${path}?notice=exclusions`)
+  const { data, error } = await db.rpc('santa_join_with_exclusions', {
+    invite_token: invite, guest_name: name, guest_wishlist: wishlist, email, ...exclusions,
   })
   if (error?.code === '23505') redirect(`${path}?notice=duplicate`)
   if (error) redirect(`${path}?notice=error`)
@@ -143,14 +151,25 @@ export async function emailInvitations(exchange: string, form: FormData): Promis
     }
 
     const link = new URL(`/join/${data.invite_token}`, appUrl()).href
+    const details = await db.rpc('santa_exchange_details', { invite_token: data.invite_token })
+      .abortSignal(AbortSignal.timeout(4000))
+    const exchangeName = details?.data?.exchange_name ?? 'a Santa Box exchange'
+    const content = invitationContent(link, profile, exchangeDetailsText(details?.data))
     const { state } = await sendExchangeEmail(settings, {
       email: recipient,
-      subject: 'You’re invited to a Santa Box exchange',
-      ...invitationContent(link, profile),
+      subject: `You’re invited to ${exchangeName}`,
+      text: content.text,
+      html: exchangeEmailContent({ name: exchangeName, paragraphs: ['Join the gift exchange with your name and email. Add gift ideas to your wishlist if you’d like.'],
+        details: details?.data, cta: 'Join gift exchange', url: link, footer: invitationFooter(profile) }),
       idempotencyKey: `santa-box-invitation/${data.reservation}`,
     })
 
-    if (state === 'accepted') submitted += 1
+    if (state === 'accepted') {
+      const recorded = await db.rpc('santa_accept_invitation', { owner, reservation: data.reservation })
+        .abortSignal(AbortSignal.timeout(4000))
+      if (recorded.data && !recorded.error) submitted += 1
+      else addIssue('unknown')
+    }
     else if (state === 'unknown') addIssue('unknown')
     else {
       const release = await db.rpc('santa_release_invite_email', { owner, reservation: data.reservation })
@@ -184,4 +203,128 @@ export async function renameExchange(exchange: string, form: FormData) {
   const { data, error } = await db.rpc('santa_rename_exchange', { owner, exchange, exchange_name: name })
   if (error) redirect('/organizer?notice=rename-failed')
   redirect(data ? '/organizer?notice=renamed' : '/organizer?notice=rename-missing')
+}
+
+export async function editWishlist(token: string, form: FormData) {
+  if (!isToken(token)) redirect('/')
+  const path = `/wishlist/${token}/edit`
+  const wishlist = form.get('wishlist')
+  if (typeof wishlist !== 'string' || wishlist.length > 2000) redirect(`${path}?notice=limit`)
+  const db = database()
+  const result = await db?.rpc('santa_edit_wishlist', { guest_token: token, new_wishlist: wishlist })
+  if (!result || result.error) redirect(`${path}?notice=error`)
+  if (!result.data) redirect(`/wishlist/${token}`)
+  redirect(`${path}?notice=saved`)
+}
+
+export async function saveExchangeDetails(exchange: string, form: FormData) {
+  const owner = await requireOrganizer()
+  if (!isToken(exchange)) redirect('/organizer')
+  const path = `/organizer/${exchange}/settings`
+  const name = readField(form, 'name')
+  const budget = readField(form, 'budget')
+  const day = readField(form, 'date') || null
+  const time = readField(form, 'time') || null
+  const zone = readField(form, 'zone') || null
+  const venue = readField(form, 'location') || null
+  const notes = readField(form, 'notes') || null
+  if (!name || name.length > 100 || (budget && !/^\d{1,6}(\.\d{1,2})?$/.test(budget)) ||
+      (venue?.length ?? 0) > 300 || (notes?.length ?? 0) > 2000) redirect(`${path}?notice=error`)
+  const result = await database()?.rpc('santa_save_details', {
+    owner, exchange, exchange_name: name, budget: budget ? Math.round(Number(budget) * 100) : null,
+    day, local_time: time, zone, venue, message: notes,
+  })
+  redirect(`${path}?notice=${result?.data && !result.error ? 'saved' : 'error'}`)
+}
+
+export async function saveEmailPreferences(exchange: string, form: FormData) {
+  const owner = await requireOrganizer()
+  if (!isToken(exchange)) redirect('/organizer')
+  const result = await database()?.rpc('santa_save_email_preferences', {
+    owner, exchange, digest: form.get('digest') === 'on', reminder: readField(form, 'reminder') || null,
+  })
+  redirect(`/organizer/${exchange}/settings?notice=${result?.data && !result.error ? 'saved' : 'error'}`)
+}
+
+export async function saveGuestExclusions(token: string, form: FormData) {
+  if (!isToken(token)) redirect('/')
+  const exclusions = readGuestExclusions(form)
+  const path = `/wishlist/${token}/exclusions`
+  if (!exclusions) redirect(`${path}?notice=error`)
+  const result = await database()?.rpc('santa_save_guest_exclusions', { guest_token: token, ...exclusions })
+  if (!result || result.error) redirect(`${path}?notice=error`)
+  if (!result.data) redirect(`/wishlist/${token}`)
+  redirect(`${path}?notice=saved`)
+}
+
+export async function resolveDrawExclusion(exchange: string, request: string, form: FormData) {
+  const owner = await requireOrganizer()
+  if (!isToken(exchange)) redirect('/organizer')
+  const path = `/organizer/${exchange}/review`
+  const intent = readField(form, 'intent')
+  const target = intent === 'confirm' ? readField(form, 'target') : null
+  if (!isToken(request) || !['confirm', 'skip', 'reopen'].includes(intent) || (target !== null && !isToken(target))) {
+    redirect(`${path}?notice=error`)
+  }
+  const result = await database()?.rpc('santa_resolve_exclusion', { owner, exchange, request, target, skip: intent === 'skip' })
+  redirect(result?.data && !result.error ? path : `${path}?notice=error`)
+}
+
+export async function addOrganizerExclusion(exchange: string, form: FormData) {
+  const owner = await requireOrganizer()
+  if (!isToken(exchange)) redirect('/organizer')
+  const path = `/organizer/${exchange}/review`
+  const giver = readField(form, 'giver')
+  const target = readField(form, 'target')
+  if (!isToken(giver) || !isToken(target) || giver === target) redirect(`${path}?notice=error`)
+  const result = await database()?.rpc('santa_add_organizer_exclusion', {
+    owner, exchange, giver, target, both_ways: form.get('mutual') === 'on',
+  })
+  redirect(result?.data && !result.error ? path : `${path}?notice=error`)
+}
+
+export async function suggestDrawExclusion(exchange: string, request: string): Promise<{ name?: string; message?: string }> {
+  const owner = await requireOrganizer()
+  if (!isToken(exchange) || !isToken(request)) return { message: 'This request is unavailable.' }
+  const result = await database()?.rpc('santa_review_exclusions', { owner, exchange })
+  const review = result?.data
+  const item = review?.requests.find(({ id }) => id === request)
+  if (!review || !item || item.skipped || item.target_id || item.candidates.length) {
+    return { message: 'Refresh the draw review for the current matches.' }
+  }
+  try {
+    const suggestion = await suggestExclusionName(item.name, review.roster.filter(({ id }) => id !== item.giver_id))
+    return suggestion ? { name: suggestion.name } : { message: 'No clear suggestion. Choose a Gift Giver or skip this request.' }
+  } catch {
+    return { message: 'Suggestions are temporarily unavailable. You can still choose a Gift Giver.' }
+  }
+}
+
+export async function sendPendingReminders(exchange: string) {
+  const owner = await requireOrganizer()
+  const settings = exchangeEmailSettings()
+  if (!isToken(exchange) || !settings) redirect('/organizer?notice=email-unavailable')
+  const result = await database()?.rpc('santa_queue_reminders', { owner, exchange, only_email: settings.onlyEmail })
+  if (!result || result.error || result.data === null || result.data < 0) redirect('/organizer?notice=email-unavailable')
+  if (result.data === 0) redirect('/organizer?notice=no-reminders')
+  after(async () => {
+    try { await dispatchExchangeUpdates(exchange) }
+    catch { console.error('Could not process queued invitation reminders') }
+  })
+  redirect('/organizer?notice=reminders-queued')
+}
+
+export async function resendAssignmentEmails(exchange: string) {
+  const owner = await requireOrganizer()
+  const settings = exchangeEmailSettings()
+  if (!isToken(exchange) || !settings) redirect('/organizer?notice=email-unavailable')
+  const result = await database()?.rpc('santa_request_assignment_resend', { owner, exchange, only_email: settings.onlyEmail })
+  if (result?.data === -2) redirect('/organizer?notice=resend-limited')
+  if (!result || result.error || result.data === null || result.data < 0) redirect('/organizer?notice=email-unavailable')
+  if (result.data === 0) redirect('/organizer?notice=no-resends')
+  after(async () => {
+    try { await dispatchAssignments(exchange) }
+    catch { console.error('Could not process queued assignment resends') }
+  })
+  redirect('/organizer?notice=resends-queued')
 }

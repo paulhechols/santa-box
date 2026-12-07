@@ -1,4 +1,5 @@
 import { timingSafeEqual } from 'node:crypto'
+import { dispatchExchangeUpdates } from '@/lib/exchange-updates'
 import { dispatchAssignments } from '@/lib/email'
 
 export const maxDuration = 60
@@ -12,8 +13,10 @@ export async function GET(request: Request) {
     return new Response(null, { status: 401, headers })
   }
   try {
-    await dispatchAssignments(null)
-    return new Response(null, { status: 204, headers })
+    let failed = false
+    await dispatchAssignments(null, 23_000).catch(() => { failed = true })
+    await dispatchExchangeUpdates(null, 23_000).catch(() => { failed = true })
+    return new Response(null, { status: failed ? 503 : 204, headers })
   } catch {
     return new Response(null, { status: 503, headers })
   }

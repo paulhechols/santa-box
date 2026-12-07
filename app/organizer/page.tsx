@@ -1,7 +1,9 @@
+import { ConfirmExchangeEmail } from './confirm-exchange-email'
+import Link from 'next/link'
 import { ExchangeMenu } from './exchange-menu'
 import { InvitationEmailDialog } from './invitation-email-dialog'
 import { InvitationLink } from './invitation-link'
-import { createExchange, drawExchange, signOut } from '@/app/actions'
+import { createExchange, signOut } from '@/app/actions'
 import { SiteHeader } from '@/app/site-header'
 import { appUrl, database, requireOrganizer } from '@/lib/supabase'
 import type { DeliveryState, Exchange } from '@/lib/database.types'
@@ -19,10 +21,16 @@ const notices: Record<string, string> = {
   'rename-missing': 'That exchange is no longer available. Choose an exchange from your dashboard.',
   deleted: 'Exchange deleted.',
   'delete-failed': 'We couldn’t delete the exchange. Try again.',
+  'reminders-queued': 'Invitation reminders are queued.',
+  'resends-queued': 'Assignment emails are queued. Refresh to check delivery status.',
+  'no-reminders': 'No pending invitations are eligible for a reminder.',
+  'no-resends': 'No eligible Gift Givers need an assignment email queued.',
+  'resend-limited': 'Wait ten minutes between assignment resends.',
+  'email-unavailable': 'Email sending is unavailable for this exchange.',
   'delete-missing': 'That exchange is no longer available.',
 }
 
-const successNotices = new Set(['drawn', 'renamed', 'deleted'])
+const successNotices = new Set(['drawn', 'renamed', 'deleted', 'reminders-queued', 'resends-queued'])
 
 const statuses: Record<DeliveryState, string> = {
   accepted: 'Accepted by email provider', queued: 'Queued', sending: 'Sending',
@@ -40,6 +48,7 @@ function ExchangeCard({ exchange }: { exchange: Exchange }) {
         </div>
         <div className="exchange-card-title"><h2>{exchange.name}</h2><p>{exchange.participants} {exchange.participants === 1 ? 'Gift Giver' : 'Gift Givers'} joined</p></div>
       </div>
+      <Link className="button-link secondary" href={`/organizer/${exchange.id}/settings`}>Exchange settings</Link>
       {drawn ? (
         <div className="delivery">
           <h3>Assignment emails</h3>
@@ -50,6 +59,7 @@ function ExchangeCard({ exchange }: { exchange: Exchange }) {
             })}
           </dl>
           {Object.keys(exchange.delivery).length === 0 && <p>No Gift Givers requested an assignment email.</p>}
+          <ConfirmExchangeEmail exchange={exchange.id} resend />
           {Boolean(exchange.delivery.accepted) && <small>Provider acceptance confirms the email was accepted for sending.</small>}
         </div>
       ) : (
@@ -58,12 +68,12 @@ function ExchangeCard({ exchange }: { exchange: Exchange }) {
             <h3>Invite Gift Givers</h3>
             <InvitationLink url={new URL(`/join/${exchange.invite}`, appUrl()).href} />
             <InvitationEmailDialog exchangeId={exchange.id} exchangeName={exchange.name} />
+            <ConfirmExchangeEmail exchange={exchange.id} />
           </div>
-          <form className="draw-form" action={drawExchange}>
+          <div className="draw-form">
             <p>Drawing names closes this invitation.</p>
-            <input type="hidden" name="exchange" value={exchange.id} />
-            <button>Draw names</button>
-          </form>
+            <Link className="button-link" href={`/organizer/${exchange.id}/review`}>Review draw exclusions</Link>
+          </div>
         </div>
       )}
     </section>
