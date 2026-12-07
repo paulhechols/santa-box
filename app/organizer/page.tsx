@@ -41,7 +41,7 @@ const statuses: Record<DeliveryState, string> = {
 function ExchangeCard({ exchange, justCreated }: { exchange: Exchange; justCreated: boolean }) {
   const drawn = Boolean(exchange.drawn_at)
   return (
-    <section className={`panel exchange-card${justCreated ? ' exchange-card-created' : ''}`} id={`exchange-${exchange.id}`}>
+    <section className={`panel exchange-card${justCreated ? ' exchange-card-created' : ''}`}>
       <div className="exchange-heading">
         <div className="exchange-card-top">
           <span className={drawn ? 'badge badge-neutral' : 'badge'}>{drawn ? 'Names drawn' : 'Invitation open'}</span>

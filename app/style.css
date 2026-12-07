@@ -128,7 +128,6 @@ button:disabled { background: #efe7e0; color: var(--muted); cursor: default; }
 .organizer-page > .notice { margin-bottom: 18px; }
 .organizer-grid { display: grid; grid-template-columns: minmax(240px, 348px) minmax(0, 1fr); gap: 24px; align-items: start; }
 .organizer-create, .exchange-card { padding: 24px; }
-.exchange-card { scroll-margin-top: 24px; }
 @media (prefers-reduced-motion: no-preference) {
   .exchange-card-created { animation: exchange-created 1.8s ease-out; }
   @keyframes exchange-created {

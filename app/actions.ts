@@ -42,7 +42,7 @@ export async function createExchange(form: FormData) {
   if (!db) redirect('/organizer?notice=setup')
   const { data, error } = await db.rpc('santa_create_with_id', { owner, exchange_name: name })
   if (error || !data) redirect('/organizer?notice=error')
-  redirect(`/organizer?notice=created&exchange=${data}#exchange-${data}`)
+  redirect(`/organizer?notice=created&exchange=${data}`)
 }
 
 export async function drawExchange(form: FormData) {
