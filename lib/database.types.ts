@@ -18,6 +18,7 @@ export type Database = {
     Views: Record<never, never>
     Functions: {
       santa_create: { Args: { owner: string; exchange_name: string }; Returns: undefined }
+      santa_create_with_id: { Args: { owner: string; exchange_name: string }; Returns: string }
       santa_dashboard: { Args: { owner: string }; Returns: Exchange[] }
       santa_invite: { Args: { invite_token: string }; Returns: { name: string; is_open: boolean }[] }
       santa_join_email: { Args: { invite_token: string; guest_name: string; guest_wishlist: string; email: string | null }; Returns: string | null }

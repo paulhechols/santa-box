@@ -12,6 +12,7 @@ export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
 const notices: Record<string, string> = {
+  created: 'Exchange created.',
   name: 'Enter an exchange name between 1 and 100 characters.',
   error: 'The exchange action could not be completed.',
   too_few: 'At least two Gift Givers must join before you draw names.',
@@ -30,17 +31,17 @@ const notices: Record<string, string> = {
   'delete-missing': 'That exchange is no longer available.',
 }
 
-const successNotices = new Set(['drawn', 'renamed', 'deleted', 'reminders-queued', 'resends-queued'])
+const successNotices = new Set(['created', 'drawn', 'renamed', 'deleted', 'reminders-queued', 'resends-queued'])
 
 const statuses: Record<DeliveryState, string> = {
   accepted: 'Accepted by email provider', queued: 'Queued', sending: 'Sending',
   failed: 'Failed', unknown: 'Delivery unknown',
 }
 
-function ExchangeCard({ exchange }: { exchange: Exchange }) {
+function ExchangeCard({ exchange, justCreated }: { exchange: Exchange; justCreated: boolean }) {
   const drawn = Boolean(exchange.drawn_at)
   return (
-    <section className="panel exchange-card">
+    <section className={`panel exchange-card${justCreated ? ' exchange-card-created' : ''}`} id={`exchange-${exchange.id}`}>
       <div className="exchange-heading">
         <div className="exchange-card-top">
           <span className={drawn ? 'badge badge-neutral' : 'badge'}>{drawn ? 'Names drawn' : 'Invitation open'}</span>
@@ -80,9 +81,9 @@ function ExchangeCard({ exchange }: { exchange: Exchange }) {
   )
 }
 
-export default async function Organizer({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
+export default async function Organizer({ searchParams }: { searchParams: Promise<{ notice?: string; exchange?: string }> }) {
   const owner = await requireOrganizer()
-  const { notice } = await searchParams
+  const { notice, exchange: createdId } = await searchParams
   const db = database()
   const { data, error } = await db?.rpc('santa_dashboard', { owner }) ?? {}
   const success = Boolean(notice && successNotices.has(notice))
@@ -106,7 +107,9 @@ export default async function Organizer({ searchParams }: { searchParams: Promis
               </form>
             </section>
             <div className="exchange-list">
-              {data?.map((exchange) => <ExchangeCard key={exchange.id} exchange={exchange} />)}
+              {data?.map((exchange) => (
+                <ExchangeCard key={exchange.id} exchange={exchange} justCreated={notice === 'created' && createdId === exchange.id} />
+              ))}
             </div>
           </div>
         )}

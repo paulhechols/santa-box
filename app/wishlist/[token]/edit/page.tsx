@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { editWishlist } from '@/app/actions'
 import { SiteHeader } from '@/app/site-header'
 import { database, isToken } from '@/lib/supabase'
+import { WishlistItems } from '../wishlist-items'
 
 export const dynamic = 'force-dynamic'
 
@@ -46,6 +47,12 @@ export default async function EditWishlist({ params, searchParams }: {
             <button>Save wishlist</button>
           </div>
         </form>
+        {data.wishlist?.trim() && (
+          <section className="saved-wishlist" aria-labelledby="saved-wishlist-heading">
+            <h2 id="saved-wishlist-heading">Saved wishlist</h2>
+            <WishlistItems wishlist={data.wishlist} />
+          </section>
+        )}
         <ExchangeDetails details={details} />
       </main>
     </>

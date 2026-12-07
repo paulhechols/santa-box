@@ -40,8 +40,9 @@ export async function createExchange(form: FormData) {
   if (!name || name.length > 100) redirect('/organizer?notice=name')
   const db = database()
   if (!db) redirect('/organizer?notice=setup')
-  const { error } = await db.rpc('santa_create', { owner, exchange_name: name })
-  redirect(error ? '/organizer?notice=error' : '/organizer')
+  const { data, error } = await db.rpc('santa_create_with_id', { owner, exchange_name: name })
+  if (error || !data) redirect('/organizer?notice=error')
+  redirect(`/organizer?notice=created&exchange=${data}#exchange-${data}`)
 }
 
 export async function drawExchange(form: FormData) {

@@ -3,12 +3,13 @@ import { parseProductPreview, productPageUrl, wishlistRows, type ProductPreview 
 import { ProductThumbnail } from './product-thumbnail'
 
 const MAX_METADATA_BYTES = 256 * 1024
+const PRODUCT_PREVIEW_TIMEOUT_MS = 6500
 
 async function readProductPreview(url: URL) {
   try {
     const response = await fetch(url, {
       redirect: 'error',
-      signal: AbortSignal.timeout(1800),
+      signal: AbortSignal.timeout(PRODUCT_PREVIEW_TIMEOUT_MS),
       cache: 'no-store',
       headers: { Accept: 'text/html' },
     })
