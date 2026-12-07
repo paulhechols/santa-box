@@ -3,9 +3,11 @@ import type { ReviewRoster } from './draw-exclusions'
 
 export async function suggestExclusionName(requested: string, roster: ReviewRoster['roster']) {
   const apiKey = process.env.OPENAI_API_KEY
-  if (!apiKey || roster.length === 0 || roster.length > 100) return null
-  // Send names only. The roster IDs remain in this process, and the model cannot save a match.
-  const names = [...new Set(roster.map(({ name }) => name))]
+  const nameOnly = /^[\p{L}\p{M}][\p{L}\p{M} .'’\-]{0,79}$/u
+  if (!apiKey || !nameOnly.test(requested)) return null
+  // Skip input that could contain an address or URL. Roster IDs remain in this process.
+  const names = [...new Set(roster.map(({ name }) => name).filter((name) => nameOnly.test(name)))]
+  if (!names.length || names.length > 100) return null
   const response = await fetch('https://api.openai.com/v1/responses', {
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
