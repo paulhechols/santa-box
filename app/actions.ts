@@ -185,3 +185,15 @@ export async function renameExchange(exchange: string, form: FormData) {
   if (error) redirect('/organizer?notice=rename-failed')
   redirect(data ? '/organizer?notice=renamed' : '/organizer?notice=rename-missing')
 }
+
+export async function editWishlist(token: string, form: FormData) {
+  if (!isToken(token)) redirect('/')
+  const path = `/wishlist/${token}/edit`
+  const wishlist = form.get('wishlist')
+  if (typeof wishlist !== 'string' || wishlist.length > 2000) redirect(`${path}?notice=limit`)
+  const db = database()
+  const result = await db?.rpc('santa_edit_wishlist', { guest_token: token, new_wishlist: wishlist })
+  if (!result || result.error) redirect(`${path}?notice=error`)
+  if (!result.data) redirect(`/wishlist/${token}`)
+  redirect(`${path}?notice=saved`)
+}

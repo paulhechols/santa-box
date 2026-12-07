@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { SiteHeader } from '@/app/site-header'
 import { WishlistItems } from './wishlist-items'
@@ -13,6 +14,7 @@ export default async function PrivateWishlist({ params }: { params: Promise<{ to
   if (result?.error) throw new Error('Could not look up wishlist')
   const data = result?.data
   if (db && !data) notFound()
+  const editLink = <Link className="button-link secondary wishlist-edit-link" href={`/wishlist/${token}/edit`}>Edit my wishlist</Link>
   return (
     <>
       <SiteHeader />
@@ -23,6 +25,7 @@ export default async function PrivateWishlist({ params }: { params: Promise<{ to
             <h1>{data.recipient_name}’s wishlist</h1>
             {data.wishlist?.trim() ? <WishlistItems wishlist={data.wishlist} />
               : <p className="panel empty-wishlist">Your recipient left their wishlist open to surprises.</p>}
+            {editLink}
           </main>
         ) : (
           <main className="waiting-page">
@@ -32,6 +35,7 @@ export default async function PrivateWishlist({ params }: { params: Promise<{ to
               <p className="exchange-label">{data.exchange_name}</p>
               <h1>You’re in the exchange</h1>
               <p>Bookmark this private link. It will open your recipient’s wishlist after the draw.</p>
+              {editLink}
             </section>
           </main>
         )}

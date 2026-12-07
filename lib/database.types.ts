@@ -18,6 +18,8 @@ export type Database = {
       santa_dashboard: { Args: { owner: string }; Returns: Exchange[] }
       santa_invite: { Args: { invite_token: string }; Returns: { name: string; is_open: boolean }[] }
       santa_join_email: { Args: { invite_token: string; guest_name: string; guest_wishlist: string; email: string | null }; Returns: string | null }
+      santa_own_wishlist: { Args: { guest_token: string }; Returns: { exchange_name: string; wishlist: string }[] }
+      santa_edit_wishlist: { Args: { guest_token: string; new_wishlist: string }; Returns: boolean }
       santa_wishlist: { Args: { guest_token: string }; Returns: { exchange_name: string; recipient_name: string | null; wishlist: string | null }[] }
       santa_draw: { Args: { owner: string; exchange: string }; Returns: 'ok' | 'drawn' | 'missing' | 'too_few' }
       santa_claim_email: {
