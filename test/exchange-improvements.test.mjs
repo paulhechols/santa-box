@@ -1,0 +1,174 @@
+import assert from 'node:assert/strict'
+import { readdir, readFile } from 'node:fs/promises'
+import test from 'node:test'
+import { PGlite } from '@electric-sql/pglite'
+import { exchangeDetailsText } from '../lib/exchange-details.ts'
+
+test('gift exchange improvements preserve links and respect draw and email boundaries', async (t) => {
+  const db = new PGlite()
+  t.after(() => db.close())
+  await db.exec(`
+    create role anon;
+    create role authenticated;
+    create role service_role bypassrls;
+    create schema auth;
+    create table auth.users(id uuid primary key, email text);
+    insert into auth.users values
+      ('00000000-0000-4000-8000-000000000001','owner@example.com'),
+      ('00000000-0000-4000-8000-000000000002','other@example.com');
+  `)
+  const migrationDir = new URL('../supabase/migrations/', import.meta.url)
+  let legacy
+  for (const file of (await readdir(migrationDir)).filter((name) => name.endsWith('.sql')).sort()) {
+    await db.exec(await readFile(new URL(file, migrationDir), 'utf8'))
+    if (file === '20261206180500_rename_exchange.sql') {
+      const oldOwner = '00000000-0000-4000-8000-000000000001'
+      await db.query("select public.santa_create($1,'Existing exchange')", [oldOwner])
+      const [old] = (await db.query('select * from public.santa_dashboard($1)', [oldOwner])).rows
+      const [{ token }] = (await db.query("select public.santa_join_email($1,'Legacy Alex','Old gift','legacy-a@example.com') token", [old.invite])).rows
+      await db.query("select public.santa_join_email($1,'Legacy Linda','Old book','legacy-l@example.com')", [old.invite])
+      await db.query('select public.santa_draw($1,$2)', [oldOwner, old.id])
+      legacy = { ...old, token }
+    }
+
+  }
+
+  const owner = '00000000-0000-4000-8000-000000000001'
+  const stranger = '00000000-0000-4000-8000-000000000002'
+  const query = async (sql, args = []) => (await db.query(sql, args)).rows
+  const val = async (sql, args) => (await query(sql, args))[0].result
+  const dashboard = async (id = owner) => query('select * from public.santa_dashboard($1)', [id])
+  const create = async (name) => {
+    await query('select public.santa_create($1,$2)', [owner, name])
+    return (await dashboard()).find((e) => e.name === name)
+  }
+  const join = (e, name, email, partner = null, others = []) => val(
+    "select public.santa_join_with_exclusions($1,$2,'Old ideas',$3,$4,$5::text[]) result", [e.invite, name, email, partner, others],
+  )
+  const review = (e, id = owner) => val('select public.santa_review_exclusions($1,$2) result', [id, e.id])
+  const draw = (e) => val('select public.santa_draw($1,$2) result', [owner, e.id])
+  const wishlist = async (token) => (await query('select * from public.santa_wishlist($1)', [token]))[0]
+  const reserve = async (exchange, email) => {
+    const [row] = await query('select * from public.santa_reserve_invite_email($1,$2,$3)', [owner, exchange.id, email])
+    assert.equal(row.status, 'ok')
+    assert.equal(await val('select public.santa_accept_invitation($1,$2) result', [owner, row.reservation]), true)
+  }
+  await db.exec('set role service_role')
+  assert.equal((await wishlist(legacy.token)).recipient_name, 'Legacy Linda')
+  assert.equal((await query('select * from public.santa_invite($1)', [legacy.invite]))[0].is_open, false)
+  assert.equal(exchangeDetailsText(await val('select public.santa_exchange_details(null,$1) result', [legacy.token])), '')
+
+  const exchange = await create('Winter Family Exchange')
+  assert.equal(exchangeDetailsText(await val('select public.santa_exchange_details($1) result', [exchange.invite])), '')
+  assert.equal(await val("select public.santa_save_details($1,$2,'Saved',$3,'2026-12-24','18:00','America/Chicago','https://example.com/meeting','Bring a gift') result", [stranger, exchange.id, 10000]), false)
+  assert.equal(await val("select public.santa_save_details($1,$2,'Winter Family Exchange',$3,'2026-12-24','18:00','America/Chicago','https://example.com/meeting','Bring a gift') result", [owner, exchange.id, 10000]), true)
+  const details = await val('select public.santa_exchange_details($1) result', [exchange.invite])
+  assert.match(exchangeDetailsText(details), /\$100 per person/)
+  assert.match(exchangeDetailsText(details), /December 24, 2026/)
+  assert.equal(await review(exchange, stranger), null)
+
+  const alex = await join(exchange, 'Alex', 'alex@example.com', 'Linda', ['Aunt Pat', 'Liz', 'Morgan Lee'])
+  const liz = await join(exchange, 'Elizabeth', 'liz@example.com')
+  await join(exchange, 'Morgan Lee', 'morgan@example.com')
+  const kim = await join(exchange, 'Kim', 'kim@example.com')
+  assert.equal(await draw(exchange), 'unresolved')
+  const linda = await join(exchange, 'Linda Johnson', 'linda1@example.com')
+  let state = await review(exchange)
+  assert.equal(state.requests.find((x) => x.name === 'Linda').candidates.length, 1)
+  await join(exchange, 'Linda Rivera', 'linda2@example.com')
+  state = await review(exchange)
+  assert.equal(state.requests.find((x) => x.name === 'Linda').candidates.length, 2)
+  assert.equal(state.requests.find((x) => x.name === 'Liz').candidates.length, 0)
+  assert.equal(state.requests.find((x) => x.name === 'Aunt Pat').candidates.length, 0)
+  assert.equal(await draw(exchange), 'unresolved')
+
+  for (const [requested, target] of [['Linda', 'Linda Johnson'], ['Liz', 'Elizabeth'], ['Aunt Pat', null]]) {
+    const request = state.requests.find((x) => x.name === requested)
+    const id = state.roster.find((x) => x.name === target)?.id ?? null
+    assert.equal(await val('select public.santa_resolve_exclusion($1,$2,$3,$4,$5) result',
+      [owner, exchange.id, request.id, id, target === null]), true)
+  }
+  const kimId = state.roster.find((x) => x.name === 'Kim').id
+  const elizabethId = state.roster.find((x) => x.name === 'Elizabeth').id
+  assert.equal(await val('select public.santa_add_organizer_exclusion($1,$2,$3,$4,false) result', [owner, exchange.id, kimId, elizabethId]), true)
+  assert.equal(await draw(exchange), 'ok')
+  assert.equal(await draw(exchange), 'drawn')
+  assert.notEqual((await wishlist(alex)).recipient_name, 'Linda Johnson')
+  assert.notEqual((await wishlist(alex)).recipient_name, 'Elizabeth')
+  assert.notEqual((await wishlist(alex)).recipient_name, 'Morgan Lee')
+  assert.notEqual((await wishlist(linda)).recipient_name, 'Alex')
+  assert.notEqual((await wishlist(kim)).recipient_name, 'Elizabeth')
+  assert.equal(await val('select public.santa_guest_exclusions($1) result', [alex]), null)
+  assert.equal(await val("select public.santa_save_guest_exclusions($1,'Liz','{}') result", [alex]), false)
+
+  const assignments = await query('select giver_id, recipient_id from santa_box.assignments where exchange_id=$1 order by giver_id', [exchange.id])
+  const receiver = (await wishlist(alex)).recipient_name
+  const [receiverRow] = await query('select private_token from santa_box.participants where exchange_id=$1 and name=$2', [exchange.id, receiver])
+  assert.equal(await val("select public.santa_edit_wishlist($1,'Edited after the draw') result", [receiverRow.private_token]), true)
+  assert.equal((await wishlist(alex)).wishlist, 'Edited after the draw')
+  assert.equal((await query('select * from public.santa_own_wishlist($1)', [alex]))[0].wishlist, 'Old ideas')
+  assert.equal(await val("select public.santa_edit_wishlist(gen_random_uuid(),'Wrong token') result"), false)
+  assert.equal(await val("select public.santa_edit_wishlist($1,repeat('x',2001)) result", [liz]), false)
+
+  for (let i = 0; i < assignments.length; i++) {
+    const [email] = await query('select * from public.santa_claim_assignment_email($1,null)', [exchange.id])
+    assert.equal(email.send_version, 0)
+    await query("select public.santa_finish_assignment_email($1,0,'accepted',null)", [email.giver_id])
+  }
+  assert.equal(await val('select public.santa_request_assignment_resend($1,$2,$3) result', [stranger, exchange.id, 'alex@example.com']), -1)
+  assert.equal(await val('select public.santa_request_assignment_resend($1,$2,$3) result', [owner, exchange.id, 'alex@example.com']), 1)
+  const [resent] = await query('select * from public.santa_claim_assignment_email($1,$2)', [exchange.id, 'alex@example.com'])
+  assert.equal(resent.email, 'alex@example.com')
+  assert.equal(resent.private_token, alex)
+  assert.equal(resent.send_version, 1)
+  assert.equal(resent.recipient_id, undefined)
+  const [publicCounts] = (await dashboard()).filter(({ id }) => id === exchange.id)
+  assert.equal(Object.values(publicCounts.delivery).reduce((a,b) => a+b), assignments.length)
+  assert.doesNotMatch(JSON.stringify(publicCounts), /alex@example|private_token|recipient_id/)
+  assert.deepEqual(await query('select giver_id, recipient_id from santa_box.assignments where exchange_id=$1 order by giver_id', [exchange.id]), assignments)
+  assert.equal(await val('select public.santa_request_assignment_resend($1,$2,$3) result', [owner, exchange.id, 'alex@example.com']), -2)
+
+  const blocked = await create('Impossible assignment')
+  await join(blocked, 'Alex', 'a@example.com', 'Linda')
+  await join(blocked, 'Linda Johnson', 'l@example.com')
+  assert.equal(await draw(blocked), 'impossible')
+  assert.equal((await query('select * from public.santa_invite($1)', [blocked.invite]))[0].is_open, true)
+  assert.equal((await query('select giver_id from santa_box.assignments where exchange_id=$1', [blocked.id])).length, 0)
+
+  const open = await create('Open reminders')
+  await query("select public.santa_save_details($1,$2,'Open reminders',null,null,null,'UTC',null,null)", [owner, open.id])
+  await query("select public.santa_save_email_preferences($1,$2,true,current_date-1)", [owner, open.id])
+  await reserve(open, 'first@example.com')
+  await reserve(open, 'second@example.com')
+  await join(open, 'First', 'first@example.com')
+  assert.equal(await val('select public.santa_queue_reminders($1,$2,null) result', [owner, open.id]), 1)
+  assert.equal(await val('select public.santa_queue_reminders($1,$2,null) result', [owner, open.id]), 0)
+  const [reminder] = await query('select * from public.santa_claim_update($1,null)', [open.id])
+  assert.equal(reminder.email, 'second@example.com')
+  assert.equal(reminder.kind, 'reminder')
+  assert.equal(reminder.pending.length, 0)
+  await join(open, 'Second', 'second@example.com')
+  assert.equal(await val('select public.santa_recheck_update($1) result', [reminder.id]), false)
+  await query("select public.santa_finish_update($1,'cancelled')", [reminder.id])
+  await reserve(open, 'third@example.com')
+  const localZone = await val("select name result from pg_timezone_names where name in ('Pacific/Kiritimati','Pacific/Honolulu','UTC') and (now() at time zone name)::time >= time '09:00' limit 1")
+  assert.ok(localZone)
+  await query("select public.santa_save_details($1,$2,'Open reminders',null,null,null,$3,null,null)", [owner, open.id, localZone])
+  await query('select public.santa_queue_due_updates(null)')
+  await query('select public.santa_queue_due_updates(null)')
+  const [digest] = await query('select * from public.santa_claim_update($1,$2)', [open.id, 'owner@example.com'])
+  assert.equal(digest.kind, 'digest')
+  assert.deepEqual(digest.joined, ['First', 'Second'])
+  assert.deepEqual(digest.pending, ['third@example.com'])
+  assert.equal((await query('select * from public.santa_claim_update($1,$2)', [open.id, 'owner@example.com'])).length, 0)
+
+  const [scheduled] = await query('select * from public.santa_claim_update($1,$2)', [open.id, 'third@example.com'])
+  assert.equal(scheduled.email, 'third@example.com')
+  assert.equal(await draw(open), 'ok')
+  assert.equal(await val('select public.santa_recheck_update($1) result', [scheduled.id]), false)
+  assert.equal((await query('select * from public.santa_claim_update($1,null)', [open.id])).length, 0)
+
+  await db.exec('set role authenticated')
+  await assert.rejects(query("select public.santa_edit_wishlist($1,'No direct RPC')", [alex]), /permission denied/)
+  await assert.rejects(query('select public.santa_review_exclusions($1,$2)', [owner, exchange.id]), /permission denied/)
+})

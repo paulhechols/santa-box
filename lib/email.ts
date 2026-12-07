@@ -1,6 +1,8 @@
 import 'server-only'
 
 import { setTimeout } from 'node:timers/promises'
+import { exchangeEmailContent } from './exchange-email-content'
+import { exchangeDetailsText } from './exchange-details'
 import type { DeliveryState } from './database.types'
 import { appUrl, database } from './supabase'
 
@@ -47,27 +49,30 @@ export async function sendExchangeEmail(settings: { key: string; from: string },
   }
 }
 
-export async function dispatchAssignments(exchange: string | null) {
+export async function dispatchAssignments(exchange: string | null, budgetMs = 45_000) {
   const settings = exchangeEmailSettings()
   if (!settings) return
   const db = database()
   if (!db) throw new Error('Assignment email storage is not configured')
 
-  const deadline = Date.now() + 45_000
+  const deadline = Date.now() + budgetMs
   while (Date.now() < deadline) {
-    const { data, error } = await db.rpc('santa_claim_email', { exchange, only_email: settings.onlyEmail }).maybeSingle()
+    const { data, error } = await db.rpc('santa_claim_assignment_email', { exchange, only_email: settings.onlyEmail }).maybeSingle()
     if (error) throw new Error('Could not claim an assignment email')
     if (!data) return
 
     const link = new URL(`/wishlist/${data.private_token}`, appUrl()).href
+    const intro = 'Names have been drawn. Open your private assignment link to see who you drew and view their current wishlist.'
     const { state, id } = await sendExchangeEmail(settings, {
       email: data.email,
-      subject: 'Your Santa Box assignment is ready',
-      text: `Names have been drawn! Open your private link to see who you’re shopping for and their wishlist.\n\n${link}`,
-      idempotencyKey: `santa-box-assignment/${data.giver_id}`,
+      subject: `Your Secret Santa assignment for ${data.exchange_name}`,
+      text: `${intro}\n\n${link}${exchangeDetailsText(data.details)}`,
+      html: exchangeEmailContent({ name: data.exchange_name, paragraphs: [intro], details: data.details,
+        cta: 'View my assignment', url: link }),
+      idempotencyKey: `santa-box-assignment/${data.giver_id}${data.send_version ? `/${data.send_version}` : ''}`,
     })
-    const { error: finishError } = await db.rpc('santa_finish_email', {
-      giver: data.giver_id, result: state, message_id: id,
+    const { error: finishError } = await db.rpc('santa_finish_assignment_email', {
+      giver: data.giver_id, version: data.send_version, result: state, message_id: id,
     })
     if (finishError) throw new Error('Could not record assignment email status')
     if (state === 'queued') return

@@ -92,3 +92,11 @@ Invitation emails reuse the transactional email configuration. While a test inbo
 The footer links to the public feedback form. Set `FEEDBACK_TO_EMAIL` to the inbox designated for Santa Box in Vercel Production. The form uses the existing `RESEND_API_KEY` and `ASSIGNMENT_EMAIL_FROM`. Feedback always goes to the configured inbox. An optional visitor email becomes the reply-to address. The origin screen is reduced to a route name before sending, so invitation and wishlist tokens are excluded.
 
 Use a controlled inbox in a preview environment to test delivery. No database migration is required.
+
+## Editable wishlists, draw review, and follow-up email
+
+Apply the four `20261207000*` migrations in order before deploying this branch. They add settings and queues and keep existing invitations, private tokens, and assignments. A draw checks every unresolved name against the current roster under the same lock used by submissions. A Gift Giver’s private link edits their own wishlist, including after names are drawn.
+
+For optional AI name suggestions, set `OPENAI_API_KEY` on the server. The suggestion action sends the submitted name and the other eligible roster names from that exchange. A suggestion never writes an exclusion. Reviewers can confirm, skip, or resolve any match manually without an API key.
+
+Opt into daily updates and scheduled reminders in each exchange’s settings after saving its time zone. Emails become due at 9 a.m. local time and are sent on the next authorized call to `GET /api/email/process`. The existing Vercel schedule runs daily at 15:00 UTC. For near-local-time delivery across zones, configure an hourly authenticated scheduler with the existing bearer `CRON_SECRET` or use a Vercel plan that allows hourly cron. Only invitations with a recorded provider acceptance after this release can be listed as pending or reminded. The previous reservation records could not distinguish accepted from uncertain sends. Each invite can be reminded once, and assignment resends keep the existing test-inbox allowlist and require ten minutes between requests.

@@ -1,3 +1,4 @@
+import { ExchangeDetails } from '@/app/exchange-details'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { editWishlist } from '@/app/actions'
@@ -12,7 +13,9 @@ export default async function EditWishlist({ params, searchParams }: {
 }) {
   const { token } = await params
   if (!isToken(token)) notFound()
-  const result = await database()?.rpc('santa_own_wishlist', { guest_token: token }).maybeSingle()
+  const db = database()
+  const details = (await db?.rpc('santa_exchange_details', { guest_token: token }))?.data
+  const result = await db?.rpc('santa_own_wishlist', { guest_token: token }).maybeSingle()
   if (result?.error) throw new Error('Could not load own wishlist')
   const data = result?.data
   if (!data) notFound()
@@ -43,6 +46,7 @@ export default async function EditWishlist({ params, searchParams }: {
             <button>Save wishlist</button>
           </div>
         </form>
+        <ExchangeDetails details={details} />
       </main>
     </>
   )

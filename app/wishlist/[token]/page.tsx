@@ -1,3 +1,4 @@
+import { ExchangeDetails } from '@/app/exchange-details'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { SiteHeader } from '@/app/site-header'
@@ -12,6 +13,7 @@ export default async function PrivateWishlist({ params }: { params: Promise<{ to
   const db = database()
   const result = await db?.rpc('santa_wishlist', { guest_token: token }).maybeSingle()
   if (result?.error) throw new Error('Could not look up wishlist')
+  const details = (await db?.rpc('santa_exchange_details', { guest_token: token }))?.data
   const data = result?.data
   if (db && !data) notFound()
   const editLink = <Link className="button-link secondary wishlist-edit-link" href={`/wishlist/${token}/edit`}>Edit my wishlist</Link>
@@ -26,6 +28,7 @@ export default async function PrivateWishlist({ params }: { params: Promise<{ to
             {data.wishlist?.trim() ? <WishlistItems wishlist={data.wishlist} />
               : <p className="panel empty-wishlist">Your recipient left their wishlist open to surprises.</p>}
             {editLink}
+            <ExchangeDetails details={details} />
           </main>
         ) : (
           <main className="waiting-page">
@@ -36,6 +39,8 @@ export default async function PrivateWishlist({ params }: { params: Promise<{ to
               <h1>You’re in the exchange</h1>
               <p>Bookmark this private link. It will open your recipient’s wishlist after the draw.</p>
               {editLink}
+              <Link className="button-link secondary wishlist-edit-link" href={`/wishlist/${token}/exclusions`}>Edit draw exclusions</Link>
+            <ExchangeDetails details={details} />
             </section>
           </main>
         )}
