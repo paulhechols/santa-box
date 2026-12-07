@@ -39,8 +39,10 @@ test('gift exchange improvements preserve links and respect draw and email bound
   const val = async (sql, args) => (await query(sql, args))[0].result
   const dashboard = async (id = owner) => query('select * from public.santa_dashboard($1)', [id])
   const create = async (name) => {
-    await query('select public.santa_create($1,$2)', [owner, name])
-    return (await dashboard()).find((e) => e.name === name)
+    const id = await val('select public.santa_create_with_id($1,$2) result', [owner, name])
+    const exchange = (await dashboard()).find((e) => e.id === id)
+    assert.equal(exchange?.name, name)
+    return exchange
   }
   const join = (e, name, email, partner = null, others = []) => val(
     "select public.santa_join_with_exclusions($1,$2,'Old ideas',$3,$4,$5::text[]) result", [e.invite, name, email, partner, others],
@@ -53,12 +55,17 @@ test('gift exchange improvements preserve links and respect draw and email bound
     assert.equal(row.status, 'ok')
     assert.equal(await val('select public.santa_accept_invitation($1,$2) result', [owner, row.reservation]), true)
   }
+  await db.exec('set role authenticated')
+  await assert.rejects(create('Forbidden exchange'), /permission denied/)
   await db.exec('set role service_role')
   assert.equal((await wishlist(legacy.token)).recipient_name, 'Legacy Linda')
   assert.equal((await query('select * from public.santa_invite($1)', [legacy.invite]))[0].is_open, false)
   assert.equal(exchangeDetailsText(await val('select public.santa_exchange_details(null,$1) result', [legacy.token])), '')
 
   const exchange = await create('Winter Family Exchange')
+  const sameName = await create('Winter Family Exchange')
+  assert.notEqual(sameName.id, exchange.id)
+  assert.equal((await dashboard(stranger)).length, 0)
   assert.equal(exchangeDetailsText(await val('select public.santa_exchange_details($1) result', [exchange.invite])), '')
   assert.equal(await val("select public.santa_save_details($1,$2,'Saved',$3,'2026-12-24','18:00','America/Chicago','https://example.com/meeting','Bring a gift') result", [stranger, exchange.id, 10000]), false)
   assert.equal(await val("select public.santa_save_details($1,$2,'Winter Family Exchange',$3,'2026-12-24','18:00','America/Chicago','https://example.com/meeting','Bring a gift') result", [owner, exchange.id, 10000]), true)

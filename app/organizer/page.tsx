@@ -12,6 +12,7 @@ export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
 const notices: Record<string, string> = {
+  created: 'Exchange created.',
   name: 'Enter an exchange name between 1 and 100 characters.',
   error: 'The exchange action could not be completed.',
   too_few: 'At least two Gift Givers must join before you draw names.',
@@ -30,7 +31,7 @@ const notices: Record<string, string> = {
   'delete-missing': 'That exchange is no longer available.',
 }
 
-const successNotices = new Set(['drawn', 'renamed', 'deleted', 'reminders-queued', 'resends-queued'])
+const successNotices = new Set(['created', 'drawn', 'renamed', 'deleted', 'reminders-queued', 'resends-queued'])
 
 const statuses: Record<DeliveryState, string> = {
   accepted: 'Accepted by email provider', queued: 'Queued', sending: 'Sending',
@@ -40,7 +41,7 @@ const statuses: Record<DeliveryState, string> = {
 function ExchangeCard({ exchange }: { exchange: Exchange }) {
   const drawn = Boolean(exchange.drawn_at)
   return (
-    <section className="panel exchange-card">
+    <section className="panel exchange-card" id={`exchange-${exchange.id}`}>
       <div className="exchange-heading">
         <div className="exchange-card-top">
           <span className={drawn ? 'badge badge-neutral' : 'badge'}>{drawn ? 'Names drawn' : 'Invitation open'}</span>
