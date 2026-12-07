@@ -12,6 +12,18 @@ export type Exchange = {
   delivery: Partial<Record<DeliveryState, number>>
 }
 
+export type OrganizerCard = Exchange & {
+  details?: ExchangeDetails
+  pending_invites?: number
+  eligible_reminders?: number
+  exclusions_to_review?: number
+}
+
+type ExchangeDetailArgs = {
+  exchange_name: string; budget: number | null; day: string | null; local_time: string | null;
+  zone: string | null; venue: string | null; message: string | null
+}
+
 export type Database = {
   public: {
     Tables: Record<never, never>
@@ -19,6 +31,10 @@ export type Database = {
     Functions: {
       santa_create: { Args: { owner: string; exchange_name: string }; Returns: undefined }
       santa_create_with_id: { Args: { owner: string; exchange_name: string }; Returns: string }
+      santa_create_configured_exchange: {
+        Args: ExchangeDetailArgs & { owner: string; digest: boolean; reminder: string | null }; Returns: string
+      }
+      santa_organizer_cards: { Args: { owner: string; only_email: string | null; selected_exchange?: string }; Returns: OrganizerCard[] }
       santa_dashboard: { Args: { owner: string }; Returns: Exchange[] }
       santa_invite: { Args: { invite_token: string }; Returns: { name: string; is_open: boolean }[] }
       santa_join_email: { Args: { invite_token: string; guest_name: string; guest_wishlist: string; email: string | null }; Returns: string | null }

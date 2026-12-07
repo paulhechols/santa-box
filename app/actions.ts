@@ -34,15 +34,32 @@ export async function signOut() {
   redirect(error ? '/organizer?notice=error' : '/')
 }
 
+function readExchangeDetails(form: FormData) {
+  const name = readField(form, 'name')
+  const budget = readField(form, 'budget')
+  const time = readField(form, 'time') || null
+  const zone = readField(form, 'zone') || null
+  const venue = readField(form, 'location') || null
+  const notes = readField(form, 'notes') || null
+  if (!name || name.length > 100 || (budget && (!/^\d{1,6}(\.\d{1,2})?$/.test(budget) || Number(budget) > 100_000)) ||
+      (venue?.length ?? 0) > 300 || (notes?.length ?? 0) > 2000 || (time && !zone)) return null
+  return {
+    exchange_name: name, budget: budget ? Math.round(Number(budget) * 100) : null,
+    day: readField(form, 'date') || null, local_time: time, zone, venue, message: notes,
+  }
+}
+
 export async function createExchange(form: FormData) {
   const owner = await requireOrganizer()
-  const name = readField(form, 'name')
-  if (!name || name.length > 100) redirect('/organizer?notice=name')
-  const db = database()
-  if (!db) redirect('/organizer?notice=setup')
-  const { data, error } = await db.rpc('santa_create_with_id', { owner, exchange_name: name })
-  if (error || !data) redirect('/organizer?notice=error')
-  redirect(`/organizer?notice=created&exchange=${data}`)
+  const details = readExchangeDetails(form)
+  if (!details) return 'Check your exchange details and enter a time zone if you set a time.'
+  const digest = form.get('digest') === 'on'
+  const reminder = form.get('schedule_reminder') === 'on' ? readField(form, 'reminder') : null
+  if (reminder === '') return 'Choose a date for the automatic reminder.'
+  if ((digest || reminder) && !details.zone) return 'Enter a time zone for email updates and reminders.'
+  const result = await database()?.rpc('santa_create_configured_exchange', { owner, ...details, digest, reminder })
+  if (!result?.data || result.error) return 'The exchange couldn’t be created. Check the details and try again.'
+  redirect(`/organizer/${result.data}/created`)
 }
 
 export async function drawExchange(form: FormData) {
@@ -222,19 +239,9 @@ export async function saveExchangeDetails(exchange: string, form: FormData) {
   const owner = await requireOrganizer()
   if (!isToken(exchange)) redirect('/organizer')
   const path = `/organizer/${exchange}/settings`
-  const name = readField(form, 'name')
-  const budget = readField(form, 'budget')
-  const day = readField(form, 'date') || null
-  const time = readField(form, 'time') || null
-  const zone = readField(form, 'zone') || null
-  const venue = readField(form, 'location') || null
-  const notes = readField(form, 'notes') || null
-  if (!name || name.length > 100 || (budget && !/^\d{1,6}(\.\d{1,2})?$/.test(budget)) ||
-      (venue?.length ?? 0) > 300 || (notes?.length ?? 0) > 2000) redirect(`${path}?notice=error`)
-  const result = await database()?.rpc('santa_save_details', {
-    owner, exchange, exchange_name: name, budget: budget ? Math.round(Number(budget) * 100) : null,
-    day, local_time: time, zone, venue, message: notes,
-  })
+  const details = readExchangeDetails(form)
+  if (!details) redirect(`${path}?notice=error`)
+  const result = await database()?.rpc('santa_save_details', { owner, exchange, ...details })
   redirect(`${path}?notice=${result?.data && !result.error ? 'saved' : 'error'}`)
 }
 

@@ -62,6 +62,24 @@ test('gift exchange improvements preserve links and respect draw and email bound
   assert.equal((await query('select * from public.santa_invite($1)', [legacy.invite]))[0].is_open, false)
   assert.equal(exchangeDetailsText(await val('select public.santa_exchange_details(null,$1) result', [legacy.token])), '')
 
+  const createConfigured = (name, ...settings) => val(
+    'select public.santa_create_configured_exchange($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) result',
+    [owner, name, ...settings],
+  )
+  const nameOnly = await createConfigured('Name only', null, null, null, null, null, null, false, null)
+  const full = await createConfigured('Full setup', 10000, '2026-12-24', '18:00', 'America/Chicago', 'Home', 'Bring a gift', true, '2026-12-20')
+  assert.deepEqual(await val('select public.santa_exchange_settings($1,$2) result', [owner, nameOnly]), {
+    name: 'Name only', daily_digest: false, reminder_on: null, drawn_at: null,
+  })
+  const savedSetup = await val('select public.santa_exchange_settings($1,$2) result', [owner, full])
+  assert.deepEqual(savedSetup, { name: 'Full setup', budget_cents: 10000, event_date: '2026-12-24', event_time: '18:00:00',
+    time_zone: 'America/Chicago', location: 'Home', notes: 'Bring a gift', daily_digest: true, reminder_on: '2026-12-20', drawn_at: null })
+  await assert.rejects(createConfigured('Incomplete setup', null, null, null, null, null, null, true, null), /Invalid gift exchange settings/)
+  assert(!(await dashboard()).some(card => card.name === 'Incomplete setup'))
+  const cards = (who, id, onlyEmail = null) => query('select * from public.santa_organizer_cards($1,$2,$3)', [who, onlyEmail, id])
+  assert.deepEqual(await cards(stranger, full), [])
+  assert.equal((await cards(owner, full))[0].details.budget_cents, 10000)
+
   const exchange = await create('Winter Family Exchange')
   const sameName = await create('Winter Family Exchange')
   assert.notEqual(sameName.id, exchange.id)
@@ -87,6 +105,7 @@ test('gift exchange improvements preserve links and respect draw and email bound
   assert.equal(state.requests.find((x) => x.name === 'Linda').candidates.length, 2)
   assert.equal(state.requests.find((x) => x.name === 'Liz').candidates.length, 0)
   assert.equal(state.requests.find((x) => x.name === 'Aunt Pat').candidates.length, 0)
+  assert.equal(Number((await cards(owner, exchange.id))[0].exclusions_to_review), 3)
   assert.equal(await draw(exchange), 'unresolved')
 
   for (const [requested, target] of [['Linda', 'Linda Johnson'], ['Liz', 'Elizabeth'], ['Aunt Pat', null]]) {
@@ -100,6 +119,7 @@ test('gift exchange improvements preserve links and respect draw and email bound
   assert.equal(await val('select public.santa_add_organizer_exclusion($1,$2,$3,$4,false) result', [owner, exchange.id, kimId, elizabethId]), true)
   assert.equal(await draw(exchange), 'ok')
   assert.equal(await draw(exchange), 'drawn')
+  assert.equal(Number((await cards(owner, exchange.id))[0].exclusions_to_review), 0)
   assert.notEqual((await wishlist(alex)).recipient_name, 'Linda Johnson')
   assert.notEqual((await wishlist(alex)).recipient_name, 'Elizabeth')
   assert.notEqual((await wishlist(alex)).recipient_name, 'Morgan Lee')
@@ -148,7 +168,11 @@ test('gift exchange improvements preserve links and respect draw and email bound
   await reserve(open, 'first@example.com')
   await reserve(open, 'second@example.com')
   await join(open, 'First', 'first@example.com')
+  assert.equal(Number((await cards(owner, open.id))[0].pending_invites), 1)
+  assert.equal(Number((await cards(owner, open.id))[0].eligible_reminders), 1)
+  assert.equal(Number((await cards(owner, open.id, 'other@example.com'))[0].eligible_reminders), 0)
   assert.equal(await val('select public.santa_queue_reminders($1,$2,null) result', [owner, open.id]), 1)
+  assert.equal(Number((await cards(owner, open.id))[0].eligible_reminders), 0)
   assert.equal(await val('select public.santa_queue_reminders($1,$2,null) result', [owner, open.id]), 0)
   const [reminder] = await query('select * from public.santa_claim_update($1,null)', [open.id])
   assert.equal(reminder.email, 'second@example.com')

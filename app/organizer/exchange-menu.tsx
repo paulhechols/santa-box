@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useRef, useState } from 'react'
 import { deleteExchange, renameExchange } from '@/app/actions'
 
@@ -29,6 +30,7 @@ export function ExchangeMenu({ id, name }: { id: string; name: string }) {
         <img src="/brand/more-actions.svg" width={18} height={18} alt="" />
       </button>
       <div id={`actions-${id}`} className="exchange-menu-options" hidden={!open}>
+        <Link href={`/organizer/${id}/settings`} onClick={() => setOpen(false)}>Exchange settings</Link>
         <button type="button" onClick={() => show(rename.current)}>
           <img src="/brand/rename-exchange.svg" width={16} height={16} alt="" /> Rename exchange
         </button>

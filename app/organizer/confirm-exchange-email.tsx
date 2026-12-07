@@ -7,11 +7,11 @@ export function ConfirmExchangeEmail({ exchange, resend = false }: { exchange: s
   const id = useId()
   const dialog = useRef<HTMLDialogElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
-  const label = resend ? 'Resend assignment emails' : 'Send invitation reminders'
+  const label = resend ? 'Resend assignment emails' : 'Send reminders'
   const action = resend ? resendAssignmentEmails : sendPendingReminders
   return (
     <>
-      <button ref={trigger} className="secondary" type="button" onClick={() => dialog.current?.showModal()}>{label}</button>
+      <button ref={trigger} className="exchange-text-action" type="button" onClick={() => dialog.current?.showModal()}>{label}</button>
       <dialog ref={dialog} className="exchange-dialog" aria-labelledby={id} onClose={() => trigger.current?.focus()}>
         <h2 id={id}>{label}?</h2>
         <p>{resend ? 'Eligible Gift Givers will receive their existing private assignment links.'

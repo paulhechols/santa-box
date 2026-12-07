@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 
-export function InvitationLink({ url }: { url: string }) {
+export function InvitationLink({ url, labelVisible = true }: { url: string; labelVisible?: boolean }) {
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -29,7 +29,7 @@ export function InvitationLink({ url }: { url: string }) {
 
   return (
     <div className="field-group">
-      <label htmlFor={id}>Invitation link</label>
+      <label htmlFor={id} className={labelVisible ? undefined : 'visually-hidden'}>Invitation link</label>
       <div className="invitation-link-control">
         <input ref={input} id={id} value={url} readOnly />
         <button type="button" aria-label="Copy invitation link" className="invitation-copy"
