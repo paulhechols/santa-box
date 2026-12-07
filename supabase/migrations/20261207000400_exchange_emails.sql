@@ -52,14 +52,20 @@ begin
 end;
 $$;
 
+-- The most recent scheduled local day can be yesterday when cron runs before 9 a.m.
+create function santa_box.due_digest_day(zone text)
+returns date language sql stable strict security invoker set search_path = '' as $$
+  select ((now() at time zone zone) - interval '9 hours')::date;
+$$;
+
 create function public.santa_queue_due_updates(only_email text)
 returns void language plpgsql security invoker set search_path = '' as $$
 begin
   insert into santa_box.exchange_email_jobs(exchange_id, kind, slot, recipient)
-    select e.id, 'digest', ((now() at time zone e.time_zone)::date)::text, lower(u.email)
+    select e.id, 'digest', santa_box.due_digest_day(e.time_zone)::text, lower(u.email)
     from santa_box.exchanges e join auth.users u on u.id = e.owner_id
     where e.drawn_at is null and e.daily_digest and e.time_zone is not null and u.email is not null
-      and (now() at time zone e.time_zone)::time >= time '09:00'
+      and (santa_box.due_digest_day(e.time_zone) + time '09:00') at time zone e.time_zone >= e.digest_started_at
       and (only_email is null or lower(u.email) = only_email)
     on conflict (exchange_id, kind, slot, recipient) do nothing;
   insert into santa_box.exchange_email_jobs(exchange_id, kind, slot, recipient, scheduled)
@@ -84,7 +90,8 @@ language sql security invoker set search_path = '' as $$
       and (only_email is null or j.recipient = only_email)
       and (j.kind = 'reminder' and (not j.scheduled or (e.reminder_on + time '09:00') at time zone e.time_zone <= now()) and exists (
         select 1 from santa_box.pending_invites(e.id) p where p.email = j.recipient
-      ) or j.kind = 'digest' and e.daily_digest and j.slot = ((now() at time zone e.time_zone)::date)::text)
+      ) or j.kind = 'digest' and e.daily_digest and j.slot = santa_box.due_digest_day(e.time_zone)::text
+        and (santa_box.due_digest_day(e.time_zone) + time '09:00') at time zone e.time_zone >= e.digest_started_at)
     order by j.created_at, j.id limit 1 for update of j skip locked
   )
   update santa_box.exchange_email_jobs j set state = 'sending', processed_at = now()
@@ -110,7 +117,8 @@ returns boolean language sql stable security invoker set search_path = '' as $$
     select 1 from santa_box.exchange_email_jobs j join santa_box.exchanges e on e.id = j.exchange_id
     where j.id = job and j.state = 'sending' and e.drawn_at is null
       and (j.kind = 'reminder' and (not j.scheduled or (e.reminder_on + time '09:00') at time zone e.time_zone <= now()) and exists (select 1 from santa_box.pending_invites(e.id) p where p.email = j.recipient)
-        or j.kind = 'digest' and e.daily_digest and j.slot = ((now() at time zone e.time_zone)::date)::text)
+        or j.kind = 'digest' and e.daily_digest and j.slot = santa_box.due_digest_day(e.time_zone)::text
+        and (santa_box.due_digest_day(e.time_zone) + time '09:00') at time zone e.time_zone >= e.digest_started_at)
   );
 $$;
 
@@ -161,13 +169,13 @@ returns void language sql security invoker set search_path = '' as $$
   where giver_id = giver and send_version = version and channel = 'email' and state = 'sending';
 $$;
 
-revoke all on function santa_box.pending_invites(uuid),
+revoke all on function santa_box.pending_invites(uuid), santa_box.due_digest_day(text),
   public.santa_accept_invitation(uuid, uuid), public.santa_queue_reminders(uuid, uuid, text),
   public.santa_queue_due_updates(text), public.santa_claim_update(uuid, text), public.santa_finish_update(uuid, text),
   public.santa_recheck_update(uuid), public.santa_request_assignment_resend(uuid, uuid, text),
   public.santa_claim_assignment_email(uuid, text), public.santa_finish_assignment_email(uuid, integer, text, text)
   from public, anon, authenticated;
-grant execute on function santa_box.pending_invites(uuid),
+grant execute on function santa_box.pending_invites(uuid), santa_box.due_digest_day(text),
   public.santa_accept_invitation(uuid, uuid), public.santa_queue_reminders(uuid, uuid, text),
   public.santa_queue_due_updates(text), public.santa_claim_update(uuid, text), public.santa_finish_update(uuid, text),
   public.santa_recheck_update(uuid), public.santa_request_assignment_resend(uuid, uuid, text),

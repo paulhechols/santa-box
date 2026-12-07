@@ -6,6 +6,7 @@ alter table santa_box.exchanges
   add column location text check (char_length(location) <= 300),
   add column notes text check (char_length(notes) <= 2000),
   add column daily_digest boolean not null default false,
+  add column digest_started_at timestamptz,
   add column reminder_on date,
   add column last_assignment_resend timestamptz;
 
@@ -50,7 +51,8 @@ $$;
 create function public.santa_save_email_preferences(owner uuid, exchange uuid, digest boolean, reminder date)
 returns boolean language plpgsql security invoker set search_path = '' as $$
 begin
-  update santa_box.exchanges set daily_digest = digest, reminder_on = reminder
+  update santa_box.exchanges set daily_digest = digest, reminder_on = reminder,
+    digest_started_at = case when digest then coalesce(digest_started_at, now()) end
   where id = exchange and owner_id = owner and drawn_at is null
     and (not digest and reminder is null or time_zone is not null);
   return found;
