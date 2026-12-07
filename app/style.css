@@ -363,3 +363,42 @@ button:disabled { background: #efe7e0; color: var(--muted); cursor: default; }
 .draw-review .draw-form { margin-top: 16px; }
 .waiting-card .wishlist-edit-link { display: flex; width: fit-content; margin-inline: auto; }
 .draw-form .button-link { width: fit-content; }
+
+.invitation-options { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: start; gap: 8px 12px; }
+.invitation-options .field-group { min-width: 0; }
+.invitation-or { color: var(--muted); font-size: 13px; align-self: center; }
+.invitation-options > .invitation-submitted { grid-column: 1 / -1; }
+.exchange-reminders, .exchange-draw { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; }
+.exchange-draw { border-top: 1px solid var(--line); padding-top: 16px; }
+.exchange-draw .button-link { margin-left: auto; }
+.exchange-text-action { background: transparent; color: var(--spruce); padding-inline: 0; }
+.exchange-text-action:hover { background: transparent; text-decoration: underline; }
+.exchange-menu-options a {
+  display: flex; align-items: center; padding: 11px 6px; min-height: 44px;
+  font-weight: 700; text-decoration: none; color: var(--ink); border-radius: 8px;
+}
+.exchange-menu-options a:hover { background: var(--cream); }
+.exchange-card-title small { margin-top: 4px; }
+.organizer-back { display: inline-block; font-weight: 700; text-decoration: none; margin-bottom: 16px; }
+.organizer-back:hover { text-decoration: underline; }
+.exchange-setup-form .settings-grid { gap: 18px 24px; }
+.setup-details, .setup-preference-fields { display: grid; gap: 12px; }
+.optional-exchange-details { border-top: 1px solid var(--line); padding-top: 10px; font-size: 13px; color: var(--muted); }
+.setup-preferences summary { position: relative; display: block; cursor: pointer; padding-right: 22px; }
+.setup-preferences summary::-webkit-details-marker { display: none; }
+.setup-preferences summary::after { content: ''; position: absolute; top: 8px; right: 2px; width: 8px; height: 8px; border-right: 2px solid var(--spruce); border-bottom: 2px solid var(--spruce); transform: rotate(45deg); }
+.setup-preferences[open] summary::after { transform: rotate(225deg); }
+.setup-preferences summary small { margin-top: 4px; }
+.setup-preference-fields { margin-top: 12px; }
+.setup-preference-fields .settings-check:not(:first-child) { border-top: 1px solid var(--line); padding-top: 10px; }
+.setup-actions { display: flex; align-items: center; gap: 8px; }
+.created-exchange { max-width: 640px; }
+.created-exchange > .notice { margin-top: 16px; }
+
+@media (max-width: 700px) {
+  .invitation-options { grid-template-columns: auto minmax(0, 1fr); }
+  .invitation-options > .field-group { grid-column: 1 / -1; }
+  .exchange-draw .button-link { width: 100%; }
+  .exchange-reminders { flex-direction: column; align-items: flex-start; }
+  .setup-actions > button { flex: 1; }
+}

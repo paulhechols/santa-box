@@ -1,5 +1,6 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useId, useRef, useState, useTransition } from 'react'
 import type { FormEvent } from 'react'
 import { emailInvitations, type InvitationResult } from '@/app/actions'
@@ -10,6 +11,7 @@ function submittedMessage(count: number) {
 }
 
 export function InvitationEmailDialog({ exchangeId, exchangeName }: { exchangeId: string; exchangeName: string }) {
+  const router = useRouter()
   const id = useId()
   const dialog = useRef<HTMLDialogElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -28,6 +30,7 @@ export function InvitationEmailDialog({ exchangeId, exchangeName }: { exchangeId
         setResult(next)
         if (next.error) return
         setSubmitted(next.submitted)
+        if (next.submitted) router.refresh()
         if (!next.issues.length) {
           setRecipients('')
           dialog.current?.close()
