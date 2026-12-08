@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { saveExchangeDetails, saveEmailPreferences } from '@/app/actions'
 import { SiteHeader } from '@/app/site-header'
-import { database, isToken, requireOrganizer } from '@/lib/supabase'
+import { database, isToken, requireOrganizerAccount } from '@/lib/supabase'
 
 export const dynamic = 'force-dynamic'
 
@@ -11,7 +11,8 @@ export default async function Settings({ params, searchParams }: {
   params: Promise<{ exchange: string }>
   searchParams: Promise<{ notice?: string }>
 }) {
-  const owner = await requireOrganizer()
+  const organizer = await requireOrganizerAccount()
+  const owner = organizer.id
   const { exchange } = await params
   if (!isToken(exchange)) notFound()
   const result = await database()?.rpc('santa_exchange_settings', { owner, exchange })
@@ -22,7 +23,7 @@ export default async function Settings({ params, searchParams }: {
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeader organizer={organizer.user_metadata} />
       <main className="organizer-page">
         <h1>Gift Exchange settings</h1>
         <p className="settings-intro">Edit the details Gift Givers see and schedule email updates.</p>

@@ -61,6 +61,32 @@ button:disabled { background: #efe7e0; color: var(--muted); cursor: default; }
 .header-sign-in { padding-inline: 0; background: transparent; }
 .header-sign-in:hover { background: transparent; text-decoration: underline; }
 .site-header :focus-visible { outline-color: var(--white); }
+.header-account { position: relative; min-width: 0; }
+.header-account-trigger {
+  display: flex; align-items: center; gap: 6px; max-width: 100%;
+  padding: 11px 12px; background: #faf9f50d; border-color: #faf9f552;
+}
+.header-account-trigger:hover, .header-account-trigger[aria-expanded=true] { background: #22181a1a; }
+.header-account-trigger span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.header-account svg { flex: none; }
+.header-account-trigger[aria-expanded=true] svg { transform: rotate(180deg); }
+.header-account-options {
+  position: absolute; z-index: 3; inset-block-start: calc(100% + 4px); inset-inline-end: 0;
+  width: min(218px, calc(100vw - 40px)); padding: 8px 10px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--white);
+  box-shadow: 0 7px 20px #22181a2b;
+}
+.header-account-name {
+  padding: 8px 10px; border-bottom: 1px solid var(--line); font-weight: 700; overflow-wrap: anywhere;
+}
+.header-account-options :is(a, button) {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px;
+  padding: 8px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--spruce);
+  font: 700 15px/20px 'Instrument Sans Variable', system-ui, sans-serif; text-decoration: none;
+}
+.header-account-options :is(a, button):hover { background: var(--mint); }
+.header-account-options :focus-visible { outline-color: var(--spruce); }
+
 
 .home-page { width: min(calc(100% - 2 * var(--page-gutter)), 1280px); margin: 32px auto; }
 .home-hero { background: var(--mint); border-radius: 24px; min-height: 450px; display: flex; align-items: center; justify-content: space-between; gap: 25px; padding: 50px clamp(32px, 5vw, 72px); }
