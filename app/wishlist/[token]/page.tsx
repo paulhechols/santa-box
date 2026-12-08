@@ -18,19 +18,22 @@ export default async function PrivateWishlist({ params }: { params: Promise<{ to
   const details = (await db?.rpc('santa_exchange_details', { guest_token: token }))?.data
   const data = result?.data
   if (db && !data) notFound()
-  const editLink = <Link className="button-link secondary wishlist-edit-link" href={`/wishlist/${token}/edit`}>Edit my wishlist</Link>
+  const remembered = data ? (await rememberedExchangeToken())?.toLowerCase() === token.toLowerCase() : false
   return (
     <>
       <SiteHeader />
       {!data ? <main className="wishlist-page"><h1>Private wishlist</h1><p>Wishlists will be available once exchange storage is configured.</p></main>
         : data.recipient_name ? (
-          <main className="wishlist-page">
+          <main className="wishlist-page recipient-wishlist">
             <p className="exchange-label">{data.exchange_name}</p>
             <h1>{data.recipient_name}’s wishlist</h1>
             {data.wishlist?.trim() ? <WishlistItems wishlist={data.wishlist} />
               : <p className="panel empty-wishlist">Your recipient left their wishlist open to surprises.</p>}
-            {editLink}
-            <ExchangeDetails details={details} />
+            <div className="recipient-wishlist-actions">
+              <Link className="button-link secondary" href={`/wishlist/${token}/edit`}>Edit my wishlist</Link>
+              <RememberExchange token={token} remembered={remembered} inWishlist />
+            </div>
+            <ExchangeDetails details={details} asCard />
           </main>
         ) : (
           <main className="waiting-page">
@@ -45,7 +48,7 @@ export default async function PrivateWishlist({ params }: { params: Promise<{ to
                 <Link className="guest-text-action" href={`/wishlist/${token}/exclusions`}>Edit draw exclusions</Link>
               </section>
               <ExchangeDetails details={details} asCard />
-              <RememberExchange token={token} remembered={(await rememberedExchangeToken())?.toLowerCase() === token.toLowerCase()} />
+              <RememberExchange token={token} remembered={remembered} />
             </div>
           </main>
         )}

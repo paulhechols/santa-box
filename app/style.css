@@ -402,7 +402,20 @@ button:disabled { background: #efe7e0; color: var(--muted); cursor: default; }
 .exchange-details h2 { color: var(--spruce); font-size: 18px; line-height: 24px; margin-bottom: 4px; }
 .exchange-details p { color: var(--muted); white-space: pre-line; overflow-wrap: anywhere; margin: 4px 0; }
 .exchange-details .exchange-budget { color: var(--ink); font-weight: 700; }
-.exchange-details.waiting-details-card { margin: 0; padding: 20px 24px; border-top: 1px solid var(--line); }
+.exchange-details.exchange-details-card { margin: 0; padding: 20px 24px; border-top: 1px solid var(--line); }
+.recipient-wishlist { display: grid; gap: 16px; margin-top: 80px; }
+.recipient-wishlist > h1 { margin: 0; }
+.recipient-wishlist-actions { display: grid; justify-items: start; gap: 6px; }
+.recipient-wishlist .remember-exchange { width: 100%; justify-items: stretch; gap: 0; padding: 0; }
+.recipient-wishlist .remember-exchange button { justify-self: start; }
+.remember-exchange-confirmation { display: grid; gap: 3px; padding: 9px 12px; border-radius: 8px; background: var(--mint); }
+.remember-exchange-confirmation strong { color: var(--spruce); font-weight: 600; }
+.recipient-wishlist .exchange-details-card { padding: 18px 20px; }
+@media (max-width: 700px) {
+  .recipient-wishlist { margin-top: 36px; }
+  .recipient-wishlist > h1 { font-size: 32px; line-height: 36px; }
+  .recipient-wishlist .exchange-details-card { padding: 16px; }
+}
 .settings-intro { color: var(--muted); margin: 8px 0 24px; }
 .settings-grid { display: grid; grid-template-columns: minmax(0, 586fr) minmax(0, 414fr); gap: 24px; align-items: start; }
 .settings-panel { padding: 24px; }
