@@ -1,6 +1,7 @@
 'use server'
 
 import { setTimeout as wait } from 'node:timers/promises'
+import { wishlistLimit } from '@/lib/wishlist-links'
 import { redirect } from 'next/navigation'
 import { after } from 'next/server'
 import { appUrl, authClient, database, isToken, requireOrganizer, requireOrganizerAccount } from '@/lib/supabase'
@@ -223,16 +224,15 @@ export async function renameExchange(exchange: string, form: FormData) {
   redirect(data ? '/organizer?notice=renamed' : '/organizer?notice=rename-missing')
 }
 
-export async function editWishlist(token: string, form: FormData) {
-  if (!isToken(token)) redirect('/')
-  const path = `/wishlist/${token}/edit`
-  const wishlist = form.get('wishlist')
-  if (typeof wishlist !== 'string' || wishlist.length > 2000) redirect(`${path}?notice=limit`)
-  const db = database()
-  const result = await db?.rpc('santa_edit_wishlist', { guest_token: token, new_wishlist: wishlist })
-  if (!result || result.error) redirect(`${path}?notice=error`)
-  if (!result.data) redirect(`/wishlist/${token}`)
-  redirect(`${path}?notice=saved`)
+export async function editWishlist(token: string, wishlist: string) {
+  if (!isToken(token)) return { error: 'This private wishlist link is unavailable.' }
+  if (typeof wishlist !== 'string' || wishlist.length > wishlistLimit) {
+    return { error: 'Use up to 2,000 characters for the whole wishlist.' }
+  }
+  const result = await database()?.rpc('santa_edit_wishlist', { guest_token: token, new_wishlist: wishlist })
+  if (!result || result.error) return { error: 'Your wishlist couldn’t be saved. Please try again.' }
+  if (!result.data) return { error: 'This private wishlist link is unavailable.' }
+  return { error: null }
 }
 
 export async function saveExchangeDetails(exchange: string, form: FormData) {

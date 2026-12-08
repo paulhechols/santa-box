@@ -1,6 +1,9 @@
 import { linkifyit } from 'linkify-it'
 import { DomUtils, parseDocument } from 'htmlparser2'
 
+export const wishlistLimit = 2000
+export const maxWishlistPreviews = 4
+
 const linkify = linkifyit({ fuzzyLink: true, fuzzyEmail: false, fuzzyIP: false })
 
 export function wishlistLinks(text: string) {
@@ -32,8 +35,8 @@ const imageHosts = new Set([
 ])
 
 export function productPageUrl(href: string) {
-  const url = new URL(href)
-  if (url.protocol !== 'https:' || url.port || url.username || url.password ||
+  const url = URL.parse(href)
+  if (!url || url.protocol !== 'https:' || url.port || url.username || url.password ||
       !productPaths.get(url.hostname)?.test(url.pathname)) return null
 
   // Product identifiers for these page patterns live in the path.
@@ -70,7 +73,7 @@ export function parseProductPreview(html: string): ProductPreview | null {
   return { title, image }
 }
 
-type WishlistRow =
+export type WishlistRow =
   | { kind: 'text'; text: string }
   | { kind: 'link'; href: string; label: string; note: string }
 

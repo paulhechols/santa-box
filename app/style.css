@@ -335,11 +335,19 @@ button:disabled { background: #efe7e0; color: var(--muted); cursor: default; }
 
 .wishlist-edit-link { margin-top: 16px; }
 .wishlist-edit > p:not(.exchange-label, .notice) { color: var(--muted); }
-.wishlist-edit form, .wishlist-edit > .notice { margin-top: 16px; }
-.wishlist-edit > .notice-success { display: flex; align-items: center; gap: 8px; }
+.wishlist-editor { margin-top: 16px; }
+.wishlist-editor > .notice-success { display: flex; align-items: center; gap: 8px; }
 .wishlist-edit-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.saved-wishlist { margin-top: 24px; }
-.saved-wishlist h2 { font-size: 18px; line-height: 24px; margin-bottom: 8px; }
+.wishlist-editor h2 { font-size: 18px; line-height: 24px; margin-bottom: 8px; }
+.wishlist-edit-row { padding: 0 4px 0 0; gap: 4px; }
+.wishlist-edit-row .item-link, .wishlist-edit-text { flex: 1; min-width: 0; }
+.wishlist-edit-row .item-link { border: 0; }
+.wishlist-edit-text { display: flex; align-items: center; gap: 12px; padding: 10px 12px; }
+.wishlist-remove {
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  background: transparent; color: var(--error);
+}
+.wishlist-remove:hover { background: var(--error-bg); }
 
 .exchange-details { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
 .exchange-details h2 { color: var(--spruce); font-size: 18px; line-height: 24px; margin-bottom: 4px; }
