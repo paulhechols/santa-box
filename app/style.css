@@ -89,6 +89,19 @@ button:disabled { background: #efe7e0; color: var(--muted); cursor: default; }
 
 
 .home-page { width: min(calc(100% - 2 * var(--page-gutter)), 1280px); margin: 32px auto; }
+.gift-giver-return {
+  display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap;
+  padding: 12px 20px; margin-bottom: 16px;
+}
+.gift-giver-return-title, .gift-giver-return-actions { display: flex; align-items: center; gap: 8px 12px; }
+.gift-giver-return-title .hat-tile { flex: none; width: 44px; height: 44px; border-radius: 8px; }
+.gift-giver-return-title h2 { font-size: 18px; line-height: 22px; }
+.gift-giver-return-actions { flex-wrap: wrap; margin-inline-start: auto; }
+.gift-giver-return .gift-giver-forget { color: var(--muted); font-size: 13px; font-weight: 400; }
+@media (max-width: 700px) {
+  .gift-giver-return { align-items: flex-start; flex-direction: column; gap: 6px; padding: 14px 16px; }
+  .gift-giver-return-actions { margin-inline-start: 0; }
+}
 .home-hero { background: var(--mint); border-radius: 24px; min-height: 450px; display: flex; align-items: center; justify-content: space-between; gap: 25px; padding: 50px clamp(32px, 5vw, 72px); }
 .home-intro { max-width: 535px; }
 .home-intro h1 { color: var(--spruce); font-size: clamp(42px, 4.585vw, 66px); line-height: 1.03; letter-spacing: -.042em; }
@@ -129,9 +142,19 @@ button:disabled { background: #efe7e0; color: var(--muted); cursor: default; }
 
 .waiting-page { min-height: 760px; position: relative; display: grid; place-items: center; overflow: hidden; padding: 40px 20px; }
 .corner-post { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none; }
-.waiting-card { position: relative; width: min(540px, 100%); padding: 34px 26px; text-align: center; display: grid; justify-items: center; gap: 12px; }
+.waiting-stack { position: relative; width: min(540px, 100%); display: grid; gap: 16px; text-align: center; }
+.waiting-card { padding: 34px 26px; display: grid; justify-items: center; gap: 12px; }
 .hat-tile { display: grid; place-items: center; width: 62px; height: 62px; border-radius: 12px; background: var(--mint); }
-.waiting-card > p:last-child { color: var(--muted); font-size: 19px; line-height: 28px; max-width: 395px; }
+.waiting-intro { color: var(--muted); font-size: 19px; line-height: 28px; max-width: 395px; }
+.guest-text-action {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
+  padding: 0; border: 0; background: transparent; color: var(--spruce);
+  font-weight: 700; text-decoration: none;
+}
+.guest-text-action:hover { background: transparent; text-decoration: underline; }
+.guest-text-action:disabled { background: transparent; }
+.remember-exchange { justify-items: center; gap: 4px; padding-inline: 12px; }
+.remember-exchange button { justify-self: center; }
 .exchange-label { color: var(--spruce); font-size: 13px; line-height: 18px; font-weight: 600; }
 
 .wishlist-page { width: min(calc(100% - 40px), 600px); margin: 105px auto 60px; }
@@ -212,7 +235,7 @@ button:disabled { background: #efe7e0; color: var(--muted); cursor: default; }
   .waiting-page { min-height: 432px; }
   .waiting-card { padding: 24px; }
   .hat-tile { width: 58px; height: 58px; }
-  .waiting-card > p:last-child { font-size: 15px; line-height: 22px; }
+  .waiting-intro { font-size: 15px; line-height: 22px; }
   .wishlist-page { margin-block: 42px; }
   .wishlist-page > h1 { margin: 6px 0 18px; }
   .item-icon { width: 36px; height: 36px; }
@@ -379,6 +402,7 @@ button:disabled { background: #efe7e0; color: var(--muted); cursor: default; }
 .exchange-details h2 { color: var(--spruce); font-size: 18px; line-height: 24px; margin-bottom: 4px; }
 .exchange-details p { color: var(--muted); white-space: pre-line; overflow-wrap: anywhere; margin: 4px 0; }
 .exchange-details .exchange-budget { color: var(--ink); font-weight: 700; }
+.exchange-details.waiting-details-card { margin: 0; padding: 20px 24px; border-top: 1px solid var(--line); }
 .settings-intro { color: var(--muted); margin: 8px 0 24px; }
 .settings-grid { display: grid; grid-template-columns: minmax(0, 586fr) minmax(0, 414fr); gap: 24px; align-items: start; }
 .settings-panel { padding: 24px; }
@@ -395,7 +419,6 @@ button:disabled { background: #efe7e0; color: var(--muted); cursor: default; }
 
 .draw-review-card { display: grid; gap: 12px; margin-bottom: 16px; }
 .draw-review .draw-form { margin-top: 16px; }
-.waiting-card .wishlist-edit-link { display: flex; width: fit-content; margin-inline: auto; }
 .draw-form .button-link { width: fit-content; }
 
 .invitation-options { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: start; gap: 8px 12px; }
