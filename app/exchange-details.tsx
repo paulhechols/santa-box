@@ -4,7 +4,7 @@ export function ExchangeDetails({ details, asCard = false }: { details?: Details
   const lines = exchangeDetailLines(details)
   if (!lines.length) return null
   return (
-    <section className={asCard ? 'exchange-details panel waiting-details-card' : 'exchange-details'}>
+    <section className={asCard ? 'exchange-details panel exchange-details-card' : 'exchange-details'}>
       <h2>Gift Exchange details</h2>
       {lines.map(({ label, value, url }) => (
         <p key={label} className={label === 'Gift budget' ? 'exchange-budget' : undefined}>
