@@ -1,6 +1,9 @@
 import type { Metadata } from 'next'
 import Script from 'next/script'
 import { SiteHeader } from './site-header'
+import { forgetExchange } from './remembered-exchange-actions'
+import { rememberedExchangeToken } from '@/lib/remembered-exchange'
+import { database } from '@/lib/supabase'
 
 const productionUrl = 'https://santabox.io'
 const shareImage = {
@@ -43,6 +46,10 @@ const steps = [
 export default async function Home({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
   const { notice } = await searchParams
   const message = notice && Object.hasOwn(notices, notice) ? notices[notice] : null
+  const rememberedToken = await rememberedExchangeToken()
+  const remembered = rememberedToken
+    ? await database()?.rpc('santa_wishlist', { guest_token: rememberedToken }).maybeSingle()
+    : null
   return (
     <>
       {process.env.VERCEL_ENV === 'production' && (
@@ -57,6 +64,21 @@ document.head.appendChild(script);`}
       )}
       <SiteHeader showSignIn />
       <main className="home-page">
+        {remembered?.data && (
+          <section className="panel gift-giver-return" aria-labelledby="gift-giver-return-title">
+            <div className="gift-giver-return-title">
+              <span className="hat-tile"><img src="/brand/hat.svg" width={24} height={12} alt="" /></span>
+              <h2 id="gift-giver-return-title">Back to your gift exchange</h2>
+            </div>
+            <div className="gift-giver-return-actions">
+              <a className="button-link secondary" href="/my-exchange">Open exchange</a>
+              <a className="guest-text-action" href="/my-exchange?view=wishlist">Edit my wishlist</a>
+            </div>
+            <form action={forgetExchange}>
+              <button type="submit" className="gift-giver-forget guest-text-action">Forget this device</button>
+            </form>
+          </section>
+        )}
         <section className="home-hero">
           <div className="home-intro">
             <h1>Secret Santa,<br />wrapped up.</h1>

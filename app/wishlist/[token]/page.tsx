@@ -3,6 +3,8 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { SiteHeader } from '@/app/site-header'
 import { WishlistItems } from './wishlist-items'
+import { RememberExchange } from './remember-exchange'
+import { rememberedExchangeToken } from '@/lib/remembered-exchange'
 import { database, isToken } from '@/lib/supabase'
 
 export const dynamic = 'force-dynamic'
@@ -33,15 +35,18 @@ export default async function PrivateWishlist({ params }: { params: Promise<{ to
         ) : (
           <main className="waiting-page">
             <img className="corner-post" src="/brand/corner-post.svg" width={1440} height={760} alt="" />
-            <section className="panel waiting-card">
-              <span className="hat-tile"><img src="/brand/hat.svg" width={33} height={16.1} alt="" /></span>
-              <p className="exchange-label">{data.exchange_name}</p>
-              <h1>You’re in the exchange</h1>
-              <p>Bookmark this private link. It will open your recipient’s wishlist after the draw.</p>
-              {editLink}
-              <Link className="button-link secondary wishlist-edit-link" href={`/wishlist/${token}/exclusions`}>Edit draw exclusions</Link>
-            <ExchangeDetails details={details} />
-            </section>
+            <div className="waiting-stack">
+              <section className="panel waiting-card">
+                <span className="hat-tile"><img src="/brand/hat.svg" width={33} height={16.1} alt="" /></span>
+                <p className="exchange-label">{data.exchange_name}</p>
+                <h1>You’re in the exchange</h1>
+                <p className="waiting-intro">Bookmark this private link. It will open your recipient’s wishlist after the draw.</p>
+                <Link className="button-link" href={`/wishlist/${token}/edit`}>Edit my wishlist</Link>
+                <Link className="guest-text-action" href={`/wishlist/${token}/exclusions`}>Edit draw exclusions</Link>
+              </section>
+              <ExchangeDetails details={details} asCard />
+              <RememberExchange token={token} remembered={(await rememberedExchangeToken())?.toLowerCase() === token.toLowerCase()} />
+            </div>
           </main>
         )}
     </>
