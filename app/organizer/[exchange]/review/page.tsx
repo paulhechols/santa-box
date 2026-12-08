@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { SiteHeader } from '@/app/site-header'
 import { addOrganizerExclusion, drawExchange, resolveDrawExclusion } from '@/app/actions'
-import { database, isToken, requireOrganizer } from '@/lib/supabase'
+import { database, isToken, requireOrganizerAccount } from '@/lib/supabase'
 import { SuggestName } from './suggest-name'
 
 export const dynamic = 'force-dynamic'
@@ -12,7 +12,8 @@ export default async function ReviewDraw({ params, searchParams }: {
   params: Promise<{ exchange: string }>
   searchParams: Promise<{ notice?: string }>
 }) {
-  const owner = await requireOrganizer()
+  const organizer = await requireOrganizerAccount()
+  const owner = organizer.id
   const { exchange } = await params
   if (!isToken(exchange)) notFound()
   const result = await database()?.rpc('santa_review_exclusions', { owner, exchange })
@@ -24,7 +25,7 @@ export default async function ReviewDraw({ params, searchParams }: {
   const pending = data.requests.filter((request) => !request.skipped && !request.target_id && request.candidates.length !== 1)
   return (
     <>
-      <SiteHeader />
+      <SiteHeader organizer={organizer.user_metadata} />
       <main className="wishlist-page draw-review">
         <p className="exchange-label">{data.name}</p>
         <h1>Review draw exclusions</h1>

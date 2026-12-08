@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { SiteHeader } from '@/app/site-header'
-import { isToken, requireOrganizer } from '@/lib/supabase'
+import { isToken, requireOrganizerAccount } from '@/lib/supabase'
 import { ExchangeCard } from '../../exchange-card'
 import { organizerCards } from '../../organizer-cards'
 
@@ -9,7 +9,8 @@ export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
 export default async function CreatedExchange({ params }: { params: Promise<{ exchange: string }> }) {
-  const owner = await requireOrganizer()
+  const organizer = await requireOrganizerAccount()
+  const owner = organizer.id
   const { exchange } = await params
   if (!isToken(exchange)) notFound()
   const { data, error, emailEnabled } = await organizerCards(owner, exchange)
@@ -19,7 +20,7 @@ export default async function CreatedExchange({ params }: { params: Promise<{ ex
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeader organizer={organizer.user_metadata} />
       <main className="organizer-page created-exchange">
         <Link href="/organizer" className="organizer-back"><span aria-hidden="true">← </span>Your exchanges</Link>
         <h1>Your Gift Exchange</h1>

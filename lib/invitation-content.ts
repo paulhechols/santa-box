@@ -4,11 +4,15 @@ function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (char) => entities[char])
 }
 
-export function invitationFooter(profile: Record<string, unknown>) {
-  const organizerName = [profile.full_name, profile.name, profile.display_name]
+export function organizerDisplayName(profile: Record<string, unknown>) {
+  return [profile.full_name, profile.name, profile.display_name]
     .filter((value): value is string => typeof value === 'string')
     .map((value) => value.replace(/\s+/g, ' ').trim())
     .find(Boolean)
+}
+
+export function invitationFooter(profile: Record<string, unknown>) {
+  const organizerName = organizerDisplayName(profile)
   const sender = 'Santa Box sent this invitation on behalf of your gift exchange organizer'
   return organizerName ? `${sender}, ${organizerName}.` : `${sender}.`
 }

@@ -1,16 +1,16 @@
 import Link from 'next/link'
 import { SiteHeader } from '@/app/site-header'
-import { requireOrganizer } from '@/lib/supabase'
+import { requireOrganizerAccount } from '@/lib/supabase'
 import { ExchangeDetailFields } from '../exchange-detail-fields'
 import { CreateForm } from './create-form'
 
 export const dynamic = 'force-dynamic'
 
 export default async function NewExchange() {
-  await requireOrganizer()
+  const organizer = await requireOrganizerAccount()
   return (
     <>
-      <SiteHeader />
+      <SiteHeader organizer={organizer.user_metadata} />
       <main className="organizer-page exchange-setup">
         <Link href="/organizer" className="organizer-back"><span aria-hidden="true">← </span>Your exchanges</Link>
         <h1>Create a Gift Exchange</h1>

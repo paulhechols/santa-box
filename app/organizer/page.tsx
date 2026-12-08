@@ -1,9 +1,8 @@
 import Link from 'next/link'
-import { signOut } from '@/app/actions'
 import { ExchangeCard } from './exchange-card'
 import { organizerCards } from './organizer-cards'
 import { SiteHeader } from '@/app/site-header'
-import { requireOrganizer } from '@/lib/supabase'
+import { requireOrganizerAccount } from '@/lib/supabase'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -31,7 +30,8 @@ const notices: Record<string, string> = {
 const successNotices = new Set(['created', 'drawn', 'renamed', 'deleted', 'reminders-queued', 'resends-queued'])
 
 export default async function Organizer({ searchParams }: { searchParams: Promise<{ notice?: string; exchange?: string }> }) {
-  const owner = await requireOrganizer()
+  const organizer = await requireOrganizerAccount()
+  const owner = organizer.id
   const { notice, exchange: createdId } = await searchParams
   const { data, error, emailEnabled, configured } = await organizerCards(owner)
   const success = Boolean(notice && successNotices.has(notice))
@@ -39,9 +39,9 @@ export default async function Organizer({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeader organizer={organizer.user_metadata} />
       <main className="organizer-page">
-        <div className="organizer-heading"><h1>Your exchanges</h1><form action={signOut}><button className="secondary">Sign out</button></form></div>
+        <div className="organizer-heading"><h1>Your exchanges</h1></div>
         {message && <p className={`notice ${success ? 'notice-success' : 'notice-error'}`} role="status">{success && <img src="/brand/success.svg" width={16} height={16} alt="" />}{message}</p>}
         {!configured && <p>Exchange storage needs a Supabase server key.</p>}
         {error && <p>Exchanges could not be loaded. Check the Supabase migration and server configuration.</p>}

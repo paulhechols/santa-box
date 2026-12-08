@@ -31,7 +31,7 @@ export async function authClient() {
   })
 }
 
-async function organizerAccount() {
+export async function currentOrganizerAccount() {
   const auth = await authClient()
   if (!auth) return null
   const { data: { user } } = await auth.auth.getUser()
@@ -42,11 +42,11 @@ async function organizerAccount() {
 }
 
 export async function currentOrganizer() {
-  return (await organizerAccount())?.id ?? null
+  return (await currentOrganizerAccount())?.id ?? null
 }
 
 export async function requireOrganizerAccount() {
-  const user = await organizerAccount()
+  const user = await currentOrganizerAccount()
   if (!user) redirect('/auth/sign-in')
   return user
 }

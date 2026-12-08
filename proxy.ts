@@ -23,4 +23,4 @@ export async function proxy(request: NextRequest) {
   return response
 }
 
-export const config = { matcher: '/organizer/:path*' }
+export const config = { matcher: ['/', '/organizer/:path*'] }
