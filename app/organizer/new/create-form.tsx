@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useEffect, useRef, useState, useTransition } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { createExchange } from '@/app/actions'
+import { ScheduleInput } from './schedule-input'
 
 export function CreateForm({ children }: { children: ReactNode }) {
   const [pending, startTransition] = useTransition()
@@ -50,7 +51,7 @@ export function CreateForm({ children }: { children: ReactNode }) {
               <input type="checkbox" name="schedule_reminder" checked={reminder} onChange={(event) => setReminder(event.target.checked)} />
               Send an automatic reminder
             </label>
-            {reminder && <label>Automatic reminder date<input name="reminder" type="date" required /></label>}
+            {reminder && <ScheduleInput name="reminder" label="Automatic reminder date" required />}
             <small>Choose a date to remind pending email invitees. Email options need a time zone.</small>
           </div>
         </details>
