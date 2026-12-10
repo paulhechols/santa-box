@@ -125,17 +125,41 @@ button:disabled { background: #efe7e0; color: var(--muted); cursor: default; }
 .home-guest { padding: 14px 16px; border-radius: 8px; }
 .home-guest strong { color: var(--spruce); margin-right: 4px; }
 
-.invite-page { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 528px); grid-template-rows: auto 1fr; column-gap: clamp(32px, 5.42vw, 78px); width: min(calc(100% - 40px), 966px); margin: 64px auto; align-items: start; }
+.invite-page {
+  display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 516px);
+  grid-template-rows: auto 1fr; gap: 18px 24px;
+  width: min(calc(100% - 40px), 960px); margin: 32px auto 40px; align-items: start;
+}
 .invite-intro { grid-column: 1; grid-row: 1; }
-.invite-intro h1 { margin: 16px 0; max-width: 340px; }
-.invite-intro p { color: var(--muted); font-size: 19px; line-height: 28px; max-width: 335px; }
-.invite-account { grid-column: 1; grid-row: 2; margin-top: 16px; padding-top: 16px; width: min(100%, 332px); color: var(--spruce); border-top: 1px solid var(--line); align-self: start; }
-.invite-form { grid-column: 2; grid-row: 1 / 3; padding: 32px; gap: 18px; }
-.invite-form button { justify-self: stretch; }
+.invite-intro h1 { margin-bottom: 6px; font-size: 30px; line-height: 34px; }
+.invite-intro p, .join-form-heading p, .join-disclosure-fields > p { color: var(--muted); }
+.invite-page > .exchange-details {
+  grid-column: 1; grid-row: 2; width: 100%; margin: 0;
+  padding: 16px; border: 0; border-radius: 8px; background: var(--mint);
+}
+.invite-form { grid-column: 2; grid-row: 1 / 3; width: 100%; padding: 24px; gap: 13px; }
+.join-form-heading h2 { margin-bottom: 3px; font-size: 20px; line-height: 24px; }
+.join-email-hint { padding: 10px 12px; font-weight: 700; }
+.join-submit { display: grid; gap: 6px; text-align: center; }
+.join-submit button { justify-self: stretch; }
+.join-submit-hint { display: none; }
+.invite-form:has(input:required:invalid) .join-submit-hint { display: block; }
+.invite-form:has(input:required:invalid) .join-submit button { background: #efe7e0; color: var(--muted); }
+.join-optional { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 16px; }
+.join-disclosure { border: 1px solid var(--line); border-radius: 8px; }
+.join-disclosure summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 44px; padding: 8px 12px; cursor: pointer;
+  color: var(--spruce); font-weight: 700; list-style: none;
+}
+.join-disclosure summary::-webkit-details-marker { display: none; }
+.join-disclosure summary::after {
+  content: ''; flex: none; width: 6px; height: 6px; margin-inline-end: 2px;
+  border: solid currentColor; border-width: 0 1px 1px 0; transform: rotate(45deg);
+}
+.join-disclosure[open] summary::after { transform: rotate(225deg); }
+.join-disclosure-fields { display: grid; gap: 8px; padding: 0 12px 12px; }
 .field-group { display: grid; gap: 6px; }
-.wishlist-entry { display: grid; gap: 6px; }
-.wishlist-entry h2 { font-size: 18px; line-height: 24px; color: var(--spruce); }
-.wishlist-entry p { color: var(--muted); }
 .closed-invite { padding: 24px; }
 .closed-invite h1 { margin: 14px 0 10px; }
 .closed-invite p { color: var(--muted); }
@@ -227,11 +251,15 @@ button:disabled { background: #efe7e0; color: var(--muted); cursor: default; }
   .home-steps h2 { margin-bottom: 4px; }
   .home-guest { padding: 18px; border-radius: 12px; }
   .home-guest strong { display: block; margin: 0 0 4px; }
-  .invite-page { display: flex; flex-direction: column; gap: 18px; margin: 28px auto; }
-  .invite-intro h1 { margin: 8px 0; }
-  .invite-intro p { font-size: 15px; line-height: 22px; max-width: none; }
-  .invite-form { width: 100%; padding: 18px; gap: 14px; }
-  .invite-account { margin: 0; padding: 0; width: auto; border: 0; color: var(--muted); font-size: 13px; line-height: 18px; }
+  html:has(.invite-page) { scroll-padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+  body:has(.invite-page) { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .invite-page { display: flex; flex-direction: column; gap: 14px; margin: 16px auto 24px; }
+  .invite-form { padding: 16px 18px; gap: 10px; }
+  .join-submit {
+    position: fixed; z-index: 2; inset: auto 0 0;
+    padding: 10px 20px calc(10px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line); background: var(--white);
+  }
   .waiting-page { min-height: 432px; }
   .waiting-card { padding: 24px; }
   .hat-tile { width: 58px; height: 58px; }
