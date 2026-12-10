@@ -13,6 +13,7 @@ import { readGuestExclusions } from '@/lib/draw-exclusions'
 import { suggestExclusionName } from '@/lib/exclusion-suggestions'
 import { invitationContent, invitationFooter } from '@/lib/invitation-content'
 import { exchangeEmailContent } from '@/lib/exchange-email-content'
+import { normalizeExchangeDate, normalizeExchangeTime } from '@/lib/exchange-schedule'
 
 function readField(form: FormData, field: string) {
   const value = form.get(field)
@@ -35,28 +36,33 @@ export async function signOut() {
   redirect(error ? '/organizer?notice=error' : '/')
 }
 
-function readExchangeDetails(form: FormData) {
+function readExchangeDetails(form: FormData, creating = false) {
   const name = readField(form, 'name')
   const budget = readField(form, 'budget')
-  const time = readField(form, 'time') || null
+  const date = readField(form, 'date')
+  const rawTime = readField(form, 'time')
+  const day = creating ? normalizeExchangeDate(date) : date || null
+  const time = creating ? normalizeExchangeTime(rawTime) : rawTime || null
   const zone = readField(form, 'zone') || null
   const venue = readField(form, 'location') || null
   const notes = readField(form, 'notes') || null
   if (!name || name.length > 100 || (budget && (!/^\d{1,6}(\.\d{1,2})?$/.test(budget) || Number(budget) > 100_000)) ||
-      (venue?.length ?? 0) > 300 || (notes?.length ?? 0) > 2000 || (time && !zone)) return null
+      (venue?.length ?? 0) > 300 || (notes?.length ?? 0) > 2000 || (time && !zone) ||
+      (date && !day) || (rawTime && !time)) return null
   return {
     exchange_name: name, budget: budget ? Math.round(Number(budget) * 100) : null,
-    day: readField(form, 'date') || null, local_time: time, zone, venue, message: notes,
+    day, local_time: time, zone, venue, message: notes,
   }
 }
 
 export async function createExchange(form: FormData) {
   const owner = await requireOrganizer()
-  const details = readExchangeDetails(form)
+  const details = readExchangeDetails(form, true)
   if (!details) return 'Check your exchange details and enter a time zone if you set a time.'
   const digest = form.get('digest') === 'on'
-  const reminder = form.get('schedule_reminder') === 'on' ? readField(form, 'reminder') : null
-  if (reminder === '') return 'Choose a date for the automatic reminder.'
+  const scheduled = form.get('schedule_reminder') === 'on'
+  const reminder = scheduled ? normalizeExchangeDate(readField(form, 'reminder')) : null
+  if (scheduled && !reminder) return 'Choose a valid date for the automatic reminder.'
   if ((digest || reminder) && !details.zone) return 'Enter a time zone for email updates and reminders.'
   const result = await database()?.rpc('santa_create_configured_exchange', { owner, ...details, digest, reminder })
   if (!result?.data || result.error) return 'The exchange couldn’t be created. Check the details and try again.'
