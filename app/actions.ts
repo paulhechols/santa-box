@@ -47,7 +47,7 @@ function readExchangeDetails(form: FormData, creating = false) {
   const venue = readField(form, 'location') || null
   const notes = readField(form, 'notes') || null
   if (!name || name.length > 100 || (budget && (!/^\d{1,6}(\.\d{1,2})?$/.test(budget) || Number(budget) > 100_000)) ||
-      (venue?.length ?? 0) > 300 || (notes?.length ?? 0) > 2000 || (time && !zone) ||
+      (venue?.length ?? 0) > 300 || (notes?.length ?? 0) > 2000 ||
       (date && !day) || (rawTime && !time)) return null
   return {
     exchange_name: name, budget: budget ? Math.round(Number(budget) * 100) : null,
@@ -58,7 +58,7 @@ function readExchangeDetails(form: FormData, creating = false) {
 export async function createExchange(form: FormData) {
   const owner = await requireOrganizer()
   const details = readExchangeDetails(form, true)
-  if (!details) return 'Check your exchange details and enter a time zone if you set a time.'
+  if (!details) return 'Check your exchange details and try again.'
   const digest = form.get('digest') === 'on'
   const scheduled = form.get('schedule_reminder') === 'on'
   const reminder = scheduled ? normalizeExchangeDate(readField(form, 'reminder')) : null

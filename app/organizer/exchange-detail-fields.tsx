@@ -18,7 +18,7 @@ export function ExchangeDetailFields({ details, creating = false }: { details?: 
           <label>Exchange date<input name="date" type="date" defaultValue={details?.event_date} /></label>
           <label>Time<input name="time" type="time" defaultValue={details?.event_time?.slice(0, 5)} /></label>
         </>}
-        <label>{creating ? 'Time zone (optional)' : 'Time zone'}
+        <label>Time zone (optional)
           {creating
             ? <LocalTimeZoneInput />
             : <input name="zone" list="exchange-zones" placeholder="America/Chicago" defaultValue={details?.time_zone} />}
