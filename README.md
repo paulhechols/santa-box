@@ -71,6 +71,8 @@ After redeploying, sign in as organizer A and create an exchange. Sign in as org
 
 The app starts processing email immediately after a draw. Vercel also calls `GET /api/email/process` at 15:00 UTC daily with `Authorization: Bearer <CRON_SECRET>` to drain backlog. Use a scheduler with a shorter interval if the app needs quicker retries. Rate-limited emails return to the queue. Requests with uncertain provider outcomes are marked unknown instead of being resent automatically.
 
+Wishlist updates use a separate worker. Configure a scheduler to call `POST /api/email/wishlist-updates` every minute with `Authorization: Bearer <WISHLIST_EMAIL_CRON_SECRET>`. Use a dedicated server secret and store the scheduler's copy in its secret store. An assigned Gift Giver becomes eligible for one notification 15 minutes after the latest meaningful save.
+
 [Resend domain setup](https://resend.com/docs/dashboard/domains/introduction) · [SMS follow-up](https://github.com/paulhechols/santa-box/issues/9)
 
 ## Organizer accounts, invitations, and exchange management
