@@ -44,6 +44,9 @@ export type Database = {
       santa_save_email_preferences: { Args: { owner: string; exchange: string; digest: boolean; reminder: string | null }; Returns: boolean }
       santa_own_wishlist: { Args: { guest_token: string }; Returns: { exchange_name: string; wishlist: string }[] }
       santa_edit_wishlist: { Args: { guest_token: string; new_wishlist: string }; Returns: boolean }
+      santa_claim_wishlist_email: { Args: { only_email: string | null }; Returns: { id: string; email: string; private_token: string }[] }
+      santa_recheck_wishlist_email: { Args: { job: string }; Returns: boolean }
+      santa_finish_wishlist_email: { Args: { job: string; result: DeliveryState | 'cancelled' }; Returns: undefined }
       santa_wishlist: { Args: { guest_token: string }; Returns: { exchange_name: string; recipient_name: string | null; wishlist: string | null }[] }
       santa_draw: { Args: { owner: string; exchange: string }; Returns: 'ok' | 'drawn' | 'missing' | 'too_few' | 'unresolved' | 'impossible' }
       santa_join_with_exclusions: { Args: { invite_token: string; guest_name: string; guest_wishlist: string; email: string; partner: string | null; others: string[] }; Returns: string | null }
