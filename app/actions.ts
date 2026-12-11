@@ -290,11 +290,11 @@ export async function addOrganizerExclusion(exchange: string, form: FormData) {
   const path = `/organizer/${exchange}/review`
   const giver = readField(form, 'giver')
   const target = readField(form, 'target')
-  if (!isToken(giver) || !isToken(target) || giver === target) redirect(`${path}?notice=error`)
+  if (!isToken(giver) || !isToken(target) || giver === target) redirect(`${path}?notice=add-exclusion-error`)
   const result = await database()?.rpc('santa_add_organizer_exclusion', {
     owner, exchange, giver, target, both_ways: form.get('mutual') === 'on',
   })
-  redirect(result?.data && !result.error ? path : `${path}?notice=error`)
+  redirect(result?.data && !result.error ? path : `${path}?notice=add-exclusion-error`)
 }
 
 export async function suggestDrawExclusion(exchange: string, request: string): Promise<{ name?: string; message?: string }> {

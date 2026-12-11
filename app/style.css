@@ -490,8 +490,45 @@ button:disabled { background: #efe7e0; color: var(--muted); cursor: default; }
   .settings-panel { padding: 18px; }
 }
 
-.draw-review-card { display: grid; gap: 12px; margin-bottom: 16px; }
-.draw-review .draw-form { margin-top: 16px; }
+.draw-review { width: min(calc(100% - 40px), 640px); display: grid; gap: 14px; }
+.draw-review-back { display: inline-flex; align-items: center; min-height: 44px; justify-self: start; font-weight: 700; }
+.draw-review-heading { display: grid; gap: 6px; }
+.draw-review-count { font-size: 18px; font-weight: 700; }
+.draw-review-card, .draw-review-ready { display: grid; gap: 10px; padding: 16px; }
+.draw-review-card h2, .draw-review-ready h2 { font-size: 20px; line-height: 26px; overflow-wrap: anywhere; }
+.draw-review-card p, .draw-review-ready p { color: var(--muted); overflow-wrap: anywhere; }
+.draw-review-ready { background: var(--mint); border-radius: 12px; }
+.draw-review-ready h2 { color: var(--spruce); }
+.draw-review-link, .draw-review-edit summary span {
+  color: var(--spruce); font-weight: 700; text-decoration: underline; text-underline-offset: .2em;
+}
+.draw-review-link {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0;
+  background: transparent; cursor: pointer; font-size: 14px; width: fit-content;
+}
+.draw-review-link:hover { background: transparent; color: var(--ink); }
+.draw-review summary { list-style: none; cursor: pointer; }
+.draw-review summary::-webkit-details-marker { display: none; }
+.draw-review summary.button-link { width: fit-content; }
+.draw-review-picker { display: grid; gap: 10px; margin-top: 10px; }
+.draw-review-picker form, .draw-review-skip { gap: 6px; }
+.draw-review-actions { display: flex; flex-wrap: wrap; gap: 8px 12px; }
+.draw-review-picker form:has(select:invalid) button[value=confirm] { background: #efe7e0; color: var(--muted); }
+.draw-review-wait { border-top: 1px solid var(--line); padding-top: 10px; }
+.draw-review-handled { gap: 2px; }
+.draw-review-edit + .draw-review-edit { border-top: 1px solid var(--line); }
+.draw-review-edit summary, .draw-review-skipped {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 44px; overflow-wrap: anywhere;
+}
+.draw-review-edit summary span { flex: none; font-size: 14px; }
+.draw-review-edit[open] { padding-bottom: 10px; }
+.draw-review-skipped { padding: 6px 16px; }
+.draw-review-add > form { margin-top: 4px; }
+@media (max-width: 700px) {
+  .draw-review { margin-block: 20px 36px; }
+  .draw-review-heading h1 { font-size: 30px; line-height: 34px; }
+}
 .draw-form .button-link { width: fit-content; }
 
 .invitation-options { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: start; gap: 8px 12px; }
