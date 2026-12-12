@@ -22,7 +22,6 @@ export default async function Settings({ params, searchParams }: {
   if (!details) notFound()
   const { notice } = await searchParams
   const scheduledEmails = details.daily_digest || Boolean(details.reminder_on)
-  const missingEmailZone = notice === 'email-error' && !details.time_zone && !details.drawn_at
   const errors: Record<string, string> = {
     error: 'Settings couldn’t be saved. Check the fields and try again.',
     'details-error': 'Exchange details couldn’t be saved. Check the fields and try again.',
@@ -42,9 +41,7 @@ export default async function Settings({ params, searchParams }: {
         <p className="settings-intro">Edit the details Gift Givers see and schedule email updates.</p>
         {notice === 'saved' && <p className="notice notice-success" role="status">Settings saved.</p>}
         {errorMessage && <p className="notice notice-error" role="alert">
-          {missingEmailZone
-            ? <>Choose a <a href="#exchange-zone">time zone</a> and select <strong>Save details</strong> before turning on daily updates or reminders.</>
-            : errorMessage}
+          {errorMessage}
         </p>}
         <div className="settings-grid">
           <form className="panel settings-panel" action={saveExchangeDetails.bind(null, exchange)}>
@@ -61,7 +58,7 @@ export default async function Settings({ params, searchParams }: {
             <small>
               Leave blank to turn reminders off. {details.time_zone
                 ? <>Updates and reminders are due at 9 a.m. in {details.time_zone}.</>
-                : <>To schedule emails, first choose a <a href="#exchange-zone">time zone</a> and select Save details.</>}
+                : <>Updates and reminders default to 9 a.m. Central Time. To use a different <a href="#exchange-zone">time zone</a>, choose it above and select Save details.</>}
             </small>
             <button className="secondary">Save preferences</button>
           </form>}

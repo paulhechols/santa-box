@@ -63,7 +63,6 @@ export async function createExchange(form: FormData) {
   const scheduled = form.get('schedule_reminder') === 'on'
   const reminder = scheduled ? normalizeExchangeDate(readField(form, 'reminder')) : null
   if (scheduled && !reminder) return 'Choose a valid date for the automatic reminder.'
-  if ((digest || reminder) && !details.zone) return 'Enter a time zone for email updates and reminders.'
   const result = await database()?.rpc('santa_create_configured_exchange', { owner, ...details, digest, reminder })
   if (!result?.data || result.error) return 'The exchange couldn’t be created. Check the details and try again.'
   redirect(`/organizer/${result.data}/created`)

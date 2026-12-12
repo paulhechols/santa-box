@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
-import { displayExchangeDate, displayExchangeTime, normalizeExchangeDate, normalizeExchangeTime } from '@/lib/exchange-schedule'
+import { defaultExchangeTimeZone, displayExchangeDate, displayExchangeTime, normalizeExchangeDate, normalizeExchangeTime } from '@/lib/exchange-schedule'
 
 const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const monthTitle = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' })
@@ -132,12 +132,8 @@ export function ScheduleInput({ name, label, required = false, initialValue = ''
   )
 }
 
-export function LocalTimeZoneInput({ initialValue, detectOnMount }: {
-  initialValue?: string
-  detectOnMount: boolean
-}) {
+export function LocalTimeZoneInput({ initialValue = defaultExchangeTimeZone }: { initialValue?: string }) {
   const input = useRef<HTMLInputElement>(null)
-  const edited = useRef(false)
 
   function useDeviceZone() {
     if (!input.current) return
@@ -145,19 +141,12 @@ export function LocalTimeZoneInput({ initialValue, detectOnMount }: {
     if (zone) input.current.value = zone
   }
 
-  useEffect(() => {
-    if (detectOnMount && !input.current?.value && !edited.current) useDeviceZone()
-  }, [detectOnMount])
-
   return (
     <div className="exchange-zone">
       <label htmlFor="exchange-zone">Time zone (optional)</label>
       <input id="exchange-zone" ref={input} name="zone" list="exchange-zones" defaultValue={initialValue}
-        placeholder={detectOnMount ? 'e.g. America/Chicago' : undefined} autoComplete="off"
-        autoCapitalize="none" spellCheck={false} onChange={() => { edited.current = true }} />
-      {!detectOnMount && (
-        <button type="button" className="exchange-zone-autofill" onClick={useDeviceZone}>Use my time zone</button>
-      )}
+        autoComplete="off" autoCapitalize="none" spellCheck={false} />
+      <button type="button" className="exchange-zone-autofill" onClick={useDeviceZone}>Use my time zone</button>
     </div>
   )
 }

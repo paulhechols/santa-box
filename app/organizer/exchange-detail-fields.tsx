@@ -13,7 +13,7 @@ export function ExchangeDetailFields({ details, creating = false }: { details?: 
       <div className="settings-dates">
         <ScheduleInput name="date" label="Exchange date" initialValue={details?.event_date} />
         <ScheduleInput name="time" label="Time" initialValue={details?.event_time?.slice(0, 5)} />
-        <LocalTimeZoneInput initialValue={details?.time_zone} detectOnMount={creating} />
+        <LocalTimeZoneInput initialValue={details?.time_zone} />
       </div>
       <datalist id="exchange-zones">
         {[...Intl.supportedValuesOf('timeZone'), 'UTC'].map((zone) => <option key={zone} value={zone} />)}
