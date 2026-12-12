@@ -36,13 +36,13 @@ export async function signOut() {
   redirect(error ? '/organizer?notice=error' : '/')
 }
 
-function readExchangeDetails(form: FormData, creating = false) {
+function readExchangeDetails(form: FormData) {
   const name = readField(form, 'name')
   const budget = readField(form, 'budget')
   const date = readField(form, 'date')
   const rawTime = readField(form, 'time')
-  const day = creating ? normalizeExchangeDate(date) : date || null
-  const time = creating ? normalizeExchangeTime(rawTime) : rawTime || null
+  const day = normalizeExchangeDate(date)
+  const time = normalizeExchangeTime(rawTime)
   const zone = readField(form, 'zone') || null
   const venue = readField(form, 'location') || null
   const notes = readField(form, 'notes') || null
@@ -57,7 +57,7 @@ function readExchangeDetails(form: FormData, creating = false) {
 
 export async function createExchange(form: FormData) {
   const owner = await requireOrganizer()
-  const details = readExchangeDetails(form, true)
+  const details = readExchangeDetails(form)
   if (!details) return 'Check your exchange details and try again.'
   const digest = form.get('digest') === 'on'
   const scheduled = form.get('schedule_reminder') === 'on'
@@ -246,18 +246,22 @@ export async function saveExchangeDetails(exchange: string, form: FormData) {
   if (!isToken(exchange)) redirect('/organizer')
   const path = `/organizer/${exchange}/settings`
   const details = readExchangeDetails(form)
-  if (!details) redirect(`${path}?notice=error`)
+  if (!details) redirect(`${path}?notice=details-error`)
   const result = await database()?.rpc('santa_save_details', { owner, exchange, ...details })
-  redirect(`${path}?notice=${result?.data && !result.error ? 'saved' : 'error'}`)
+  redirect(`${path}?notice=${result?.data && !result.error ? 'saved' : details.zone ? 'details-error' : 'details-no-zone'}`)
 }
 
 export async function saveEmailPreferences(exchange: string, form: FormData) {
   const owner = await requireOrganizer()
   if (!isToken(exchange)) redirect('/organizer')
+  const path = `/organizer/${exchange}/settings`
+  const rawReminder = readField(form, 'reminder')
+  const reminder = normalizeExchangeDate(rawReminder)
+  if (rawReminder && !reminder) redirect(`${path}?notice=reminder-error`)
   const result = await database()?.rpc('santa_save_email_preferences', {
-    owner, exchange, digest: form.get('digest') === 'on', reminder: readField(form, 'reminder') || null,
+    owner, exchange, digest: form.get('digest') === 'on', reminder,
   })
-  redirect(`/organizer/${exchange}/settings?notice=${result?.data && !result.error ? 'saved' : 'error'}`)
+  redirect(`${path}?notice=${result?.data && !result.error ? 'saved' : 'email-error'}`)
 }
 
 export async function saveGuestExclusions(token: string, form: FormData) {

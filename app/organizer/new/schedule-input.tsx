@@ -14,22 +14,26 @@ function dateValue(date: Date) {
   return [String(date.getFullYear()).padStart(4, '0'), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-')
 }
 
-export function ScheduleInput({ name, label, required = false }: {
+export function ScheduleInput({ name, label, required = false, initialValue = '' }: {
   name: 'date' | 'time' | 'reminder'
   label: string
   required?: boolean
+  initialValue?: string
 }) {
   const isTime = name === 'time'
+  const normalize = isTime ? normalizeExchangeTime : normalizeExchangeDate
+  const display = isTime ? displayExchangeTime : displayExchangeDate
   const inputId = useId()
   const popupId = useId()
   const field = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
-  const [value, setValue] = useState('')
+  const [value, setValue] = useState(() => {
+    const iso = normalize(initialValue)
+    return iso ? display(iso) : initialValue
+  })
   const [open, setOpen] = useState(false)
   const [month, setMonth] = useState({ year: 2000, index: 0 })
-  const normalize = isTime ? normalizeExchangeTime : normalizeExchangeDate
-  const display = isTime ? displayExchangeTime : displayExchangeDate
   const message = isTime ? 'Enter a time like 7:30 PM.' : 'Enter a date like 12/10/26.'
   const selected = normalize(value.trim())
   const monthStart = new Date(month.year, month.index, 1)
@@ -128,14 +132,32 @@ export function ScheduleInput({ name, label, required = false }: {
   )
 }
 
-export function LocalTimeZoneInput() {
+export function LocalTimeZoneInput({ initialValue, detectOnMount }: {
+  initialValue?: string
+  detectOnMount: boolean
+}) {
   const input = useRef<HTMLInputElement>(null)
   const edited = useRef(false)
+
+  function useDeviceZone() {
+    if (!input.current) return
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
+    if (zone) input.current.value = zone
+  }
+
   useEffect(() => {
-    if (input.current && !input.current.value && !edited.current) {
-      input.current.value = Intl.DateTimeFormat().resolvedOptions().timeZone ?? ''
-    }
-  }, [])
-  return <input ref={input} name="zone" list="exchange-zones" placeholder="e.g. America/Chicago"
-    onChange={() => { edited.current = true }} />
+    if (detectOnMount && !input.current?.value && !edited.current) useDeviceZone()
+  }, [detectOnMount])
+
+  return (
+    <div className="exchange-zone">
+      <label htmlFor="exchange-zone">Time zone (optional)</label>
+      <input id="exchange-zone" ref={input} name="zone" list="exchange-zones" defaultValue={initialValue}
+        placeholder={detectOnMount ? 'e.g. America/Chicago' : undefined} autoComplete="off"
+        autoCapitalize="none" spellCheck={false} onChange={() => { edited.current = true }} />
+      {!detectOnMount && (
+        <button type="button" className="exchange-zone-autofill" onClick={useDeviceZone}>Use my time zone</button>
+      )}
+    </div>
+  )
 }
