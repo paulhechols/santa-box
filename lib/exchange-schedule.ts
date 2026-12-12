@@ -1,3 +1,5 @@
+export const defaultExchangeTimeZone = 'America/Chicago'
+
 export function normalizeExchangeDate(value: string) {
   const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
   const typed = /^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/.exec(value)

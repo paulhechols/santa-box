@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { saveExchangeDetails, saveEmailPreferences } from '@/app/actions'
 import { SiteHeader } from '@/app/site-header'
 import { database, isToken, requireOrganizerAccount } from '@/lib/supabase'
+import { ScheduleInput } from '../../new/schedule-input'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,16 +21,27 @@ export default async function Settings({ params, searchParams }: {
   const details = result?.data
   if (!details) notFound()
   const { notice } = await searchParams
+  const scheduledEmails = details.daily_digest || Boolean(details.reminder_on)
+  const errors: Record<string, string> = {
+    error: 'Settings couldn’t be saved. Check the fields and try again.',
+    'details-error': 'Exchange details couldn’t be saved. Check the fields and try again.',
+    'details-no-zone': scheduledEmails
+      ? 'Turn off daily updates and automatic reminders before clearing the time zone.'
+      : 'Exchange details couldn’t be saved. Check the fields and try again.',
+    'email-error': 'Email preferences couldn’t be saved. Check the settings and try again.',
+    'reminder-error': 'Enter a valid date for the automatic reminder.',
+  }
+  const errorMessage = notice && Object.hasOwn(errors, notice) ? errors[notice] : null
 
   return (
     <>
       <SiteHeader organizer={organizer.user_metadata} />
-      <main className="organizer-page">
+      <main className="organizer-page exchange-settings">
         <h1>Gift Exchange settings</h1>
         <p className="settings-intro">Edit the details Gift Givers see and schedule email updates.</p>
         {notice === 'saved' && <p className="notice notice-success" role="status">Settings saved.</p>}
-        {notice === 'error' && <p className="notice notice-error" role="alert">
-          Settings couldn’t be saved. Check the fields and save a time zone before scheduling emails.
+        {errorMessage && <p className="notice notice-error" role="alert">
+          {errorMessage}
         </p>}
         <div className="settings-grid">
           <form className="panel settings-panel" action={saveExchangeDetails.bind(null, exchange)}>
@@ -42,8 +54,12 @@ export default async function Settings({ params, searchParams }: {
             <h2>Email updates and reminders</h2>
             <label className="settings-check"><input type="checkbox" name="digest" defaultChecked={details.daily_digest} />Daily organizer update</label>
             <small>Get a list of who joined and who is still pending while invitations are open.</small>
-            <label>Automatic reminder date<input name="reminder" type="date" defaultValue={details.reminder_on ?? undefined} /></label>
-            <small>Leave blank to turn reminders off. Updates and reminders are due at 9 a.m. in the exchange time zone.</small>
+            <ScheduleInput name="reminder" label="Automatic reminder date" initialValue={details.reminder_on ?? undefined} />
+            <small>
+              Leave blank to turn reminders off. {details.time_zone
+                ? <>Updates and reminders are due at 9 a.m. in {details.time_zone}.</>
+                : <>Updates and reminders default to 9 a.m. Central Time. To use a different <a href="#exchange-zone">time zone</a>, choose it above and select Save details.</>}
+            </small>
             <button className="secondary">Save preferences</button>
           </form>}
         </div>

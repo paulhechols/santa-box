@@ -446,11 +446,15 @@ button:disabled { background: #efe7e0; color: var(--muted); cursor: default; }
 }
 .settings-intro { color: var(--muted); margin: 8px 0 24px; }
 .settings-grid { display: grid; grid-template-columns: minmax(0, 586fr) minmax(0, 414fr); gap: 24px; align-items: start; }
-.settings-panel { padding: 24px; }
+.settings-panel { min-width: 0; padding: 24px; }
 .settings-panel h2 { font-size: 18px; line-height: 24px; }
-.settings-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.settings-dates > :last-child { grid-column: span 2; }
-.setup-schedule { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.settings-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.exchange-zone { display: grid; grid-column: 1 / -1; gap: 6px; min-width: 0; }
+.exchange-zone-autofill {
+  background: transparent; color: var(--spruce); padding: 0; text-decoration: underline; text-underline-offset: .2em;
+}
+.exchange-zone-autofill:hover { background: transparent; color: var(--ink); }
+.exchange-settings > .notice { overflow-wrap: anywhere; }
 .schedule-field { display: grid; gap: 6px; min-width: 0; }
 .schedule-control { position: relative; }
 .schedule-control > input { padding-right: 44px; }
@@ -477,17 +481,17 @@ button:disabled { background: #efe7e0; color: var(--muted); cursor: default; }
 .schedule-days button { padding-inline: 0; }
 .schedule-time { width: 100%; max-height: 224px; overflow-y: auto; }
 .schedule-time button { display: block; width: 100%; text-align: left; }
-@media (max-width: 430px) {
-  .setup-schedule { grid-template-columns: minmax(0, 1fr); }
-  .setup-schedule > :last-child { grid-column: auto; }
+@media (max-width: 480px) {
+  .settings-dates { grid-template-columns: minmax(0, 1fr); }
   .schedule-calendar { width: min(252px, 100%); }
 }
 .settings-check { display: flex; align-items: center; gap: 8px; }
 .settings-check input[type=checkbox] { width: 20px; min-height: 20px; accent-color: var(--spruce); }
 .settings-back { display: inline-block; margin-top: 20px; }
 @media (max-width: 700px) {
-  .settings-grid { grid-template-columns: 1fr; gap: 18px; }
+  .settings-grid { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .settings-panel { padding: 18px; }
+  .settings-panel :is(input, textarea) { font-size: 16px; }
 }
 
 .draw-review { width: min(calc(100% - 40px), 640px); display: grid; gap: 14px; }
