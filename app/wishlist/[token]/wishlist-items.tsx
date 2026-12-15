@@ -19,8 +19,7 @@ export function WishlistItems({ wishlist }: { wishlist: string }) {
         )
         const productUrl = previews < maxWishlistPreviews ? productPageUrl(row.href) : null
         if (productUrl) previews++
-        const { href, label, note } = row
-        const fallback = <WishlistLink href={href} label={label} note={note} />
+        const fallback = <WishlistLink href={row.href} note={row.note} />
         return (
           <li key={index}>
             {productUrl ? <Suspense fallback={fallback}><ProductLink {...row} url={productUrl} /></Suspense>

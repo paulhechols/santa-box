@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useTransition } from 'react'
 import type { FormEvent } from 'react'
 import { editWishlist } from '@/app/actions'
 import { serializeWishlist, wishlistDraftItems } from '@/lib/wishlist-draft'
-import { maxWishlistPreviews, productPageUrl, wishlistLimit, type ProductPreview } from '@/lib/wishlist-links'
+import { maxWishlistPreviews, productPageUrl, wishlistLimit, wishlistLinkTitle, type ProductPreview } from '@/lib/wishlist-links'
 import { WishlistLink, WishlistText } from '../wishlist-row'
 
 const limitMessage = 'Use up to 2,000 characters for the whole wishlist.'
@@ -111,7 +111,7 @@ export function WishlistEditor({ token, wishlist }: { token: string; wishlist: s
           {items.map(({ id, row }) => {
             const url = row.kind === 'link' ? productPageUrl(row.href) : null
             const preview = url ? previews[url.href] : null
-            const name = row.kind === 'text' ? row.text : preview?.title || row.label
+            const name = row.kind === 'text' ? row.text : preview?.title || wishlistLinkTitle(row.href)
             return (
               <li className="item-row wishlist-edit-row" key={id}>
                 {row.kind === 'text'

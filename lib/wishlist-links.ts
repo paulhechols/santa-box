@@ -25,6 +25,9 @@ const productPaths = new Map<string, RegExp>([
   ['www.walmart.com', /^\/ip\//],
   ['www.etsy.com', /^\/listing\/\d+/],
   ['www.bestbuy.com', /^\/site\//],
+  ['truebrvnd.com', /^\/products\/[^/]+\/?$/],
+  ['blackstoneproducts.com', /^\/products\/[^/]+\/?$/],
+  ['www.sonos.com', /^\/[a-z]{2}-[a-z]{2}\/shop\/[^/]+\/?$/i],
 ])
 const imageHosts = new Set([
   'm.media-amazon.com',
@@ -32,6 +35,8 @@ const imageHosts = new Set([
   'i5.walmartimages.com',
   'i.etsystatic.com',
   'pisces.bbystatic.com',
+  'cdn.shopify.com',
+  'media.sonos.com',
 ])
 
 export function productPageUrl(href: string) {
@@ -45,32 +50,70 @@ export function productPageUrl(href: string) {
   return url
 }
 
-export type ProductPreview = { title: string; image: string | null }
+export function wishlistLinkTitle(href: string) {
+  const url = new URL(href)
+  const domain = url.hostname.replace(/^www\./, '')
+  const segment = url.pathname.split('/').filter(Boolean).at(-1)
+  if (!segment) return domain
+  let decoded = segment
+  try { decoded = decodeURIComponent(segment) } catch { /* An invalid escape is still safe to display. */ }
+  const words = decoded.replace(/\.(?:html?|php|aspx?)$/i, '').replace(/[-_]+/g, ' ').trim()
+  if (!/\p{L}{2}/u.test(words) || /^[a-z0-9]{10,}$/i.test(words) && /\d/.test(words)) return domain
+  return words.replace(/(^|\s)(\p{Ll})/gu, (_, space: string, letter: string) => space + letter.toUpperCase()).slice(0, 100)
+}
 
-export function parseProductPreview(html: string): ProductPreview | null {
-  const nodes = parseDocument(html).children
-  const metadata = (property: string) => DomUtils.findOne(
-    (node) => node.name === 'meta' && node.attribs.property?.toLowerCase() === property,
-    nodes,
-  )?.attribs.content
-  const titleNode = DomUtils.findOne((node) => node.name === 'title', nodes)
-  const title = (metadata('og:title') || (titleNode && DomUtils.textContent(titleNode)) || '')
-    .trim().replace(/\s+/g, ' ').slice(0, 180)
-  if (!title) return null
+export type ProductPreview = { title: string; image: string | null; favicon: string | null }
 
-  let image: string | null = null
-  const source = metadata('og:image:secure_url') || metadata('og:image')
-  if (source) {
-    try {
-      const url = new URL(source)
-      if (url.protocol === 'https:' && !url.port && !url.username && !url.password && imageHosts.has(url.hostname)) {
-        image = url.href
-      }
-    } catch {
-      // The link and title are still usable.
+function schemaProduct(value: unknown, depth = 0): Record<string, unknown> | undefined {
+  if (!value || typeof value !== 'object' || depth > 5) return
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const product = schemaProduct(item, depth + 1)
+      if (product) return product
     }
+    return
   }
-  return { title, image }
+  const node = value as Record<string, unknown>
+  const types = Array.isArray(node['@type']) ? node['@type'] : [node['@type']]
+  return types.includes('Product') ? node : schemaProduct(node['@graph'], depth + 1)
+}
+
+function imageCandidates(value: unknown): unknown[] {
+  return (Array.isArray(value) ? value : [value]).flatMap((image) => {
+    if (!image || typeof image !== 'object') return [image]
+    const entry = image as Record<string, unknown>
+    return [entry.contentUrl, entry.url]
+  })
+}
+
+export function parseProductPreview(html: string, page: URL): ProductPreview | null {
+  const nodes = parseDocument(html).children
+  const meta = new Map<string, string>()
+  for (const node of DomUtils.findAll((tag) => tag.name === 'meta', nodes)) {
+    const key = (node.attribs.property ?? node.attribs.name)?.toLowerCase()
+    const content = node.attribs.content?.trim()
+    if (key && content && !meta.has(key)) meta.set(key, content)
+  }
+  let product: Record<string, unknown> | undefined
+  for (const script of DomUtils.findAll((tag) => tag.name === 'script' && tag.attribs.type === 'application/ld+json', nodes)) {
+    try { product = schemaProduct(JSON.parse(DomUtils.textContent(script))) } catch { continue }
+    if (product) break
+  }
+  const titleNode = DomUtils.findOne((node) => node.name === 'title', nodes)
+  const title = [product?.name, meta.get('og:title'), meta.get('twitter:title'), titleNode && DomUtils.textContent(titleNode)]
+    .find((value): value is string => typeof value === 'string' && Boolean(value.trim()))
+    ?.trim().replace(/\s+/g, ' ').slice(0, 180)
+  function safeImage(source: unknown) {
+    const url = typeof source === 'string' && source.trim() ? URL.parse(source, page) : null
+    return url && url.protocol === 'https:' && !url.port && !url.username && !url.password &&
+      (url.origin === page.origin || imageHosts.has(url.hostname)) ? url.href : null
+  }
+  const image = [meta.get('og:image:secure_url'), meta.get('og:image'), ...imageCandidates(product?.image),
+    meta.get('twitter:image'), meta.get('twitter:image:src')].map(safeImage).find(Boolean) ?? null
+  const icons = DomUtils.findAll((tag) => tag.name === 'link' &&
+    /(?:^|\s)(?:icon|apple-touch-icon)(?:\s|$)/i.test(tag.attribs.rel ?? ''), nodes)
+  const favicon = icons.map((icon) => safeImage(icon.attribs.href)).find(Boolean) ?? null
+  return title || image || favicon ? { title: title ?? wishlistLinkTitle(page.href), image, favicon } : null
 }
 
 export type WishlistRow =
