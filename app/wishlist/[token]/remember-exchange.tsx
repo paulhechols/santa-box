@@ -26,7 +26,7 @@ export function RememberExchange({ token, remembered, inWishlist = false }: {
               ? 'Exchange remembered on this device. You can forget it from the homepage.'
               : result === 'error'
                 ? 'Couldn’t remember this exchange. Try again or bookmark this page.'
-                : 'Use a device you trust. You can forget it from the homepage.'}
+                : 'Come back to SantaBox.io to find both wishlists after the draw. Choose a device you trust.'}
         </small>
       </div>
     </form>

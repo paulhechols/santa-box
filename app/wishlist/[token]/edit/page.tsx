@@ -17,10 +17,11 @@ export default async function EditWishlist({ params }: {
   if (result?.error) throw new Error('Could not load own wishlist')
   const data = result?.data
   if (!data) notFound()
+  const assignment = await db?.rpc('santa_wishlist', { guest_token: token }).select('recipient_name').maybeSingle()
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeader giftExchange={{ token, drawn: Boolean(assignment?.data?.recipient_name), current: 'own' }} />
       <main className="wishlist-page wishlist-edit">
         <p className="exchange-label">{data.exchange_name}</p>
         <h1>Edit my wishlist</h1>

@@ -57,6 +57,7 @@ button:disabled { background: #efe7e0; color: var(--muted); cursor: default; }
 
 .site-header { background: var(--red); }
 .site-header-inner { width: min(calc(100% - 2 * var(--page-gutter)), 1280px); min-height: 72px; margin-inline: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.site-header-actions { position: relative; display: flex; align-items: center; justify-content: flex-end; gap: 6px 12px; flex-wrap: wrap; }
 .wordmark { flex: none; }
 .header-sign-in { padding-inline: 0; background: transparent; }
 .header-sign-in:hover { background: transparent; text-decoration: underline; }
@@ -86,6 +87,16 @@ button:disabled { background: #efe7e0; color: var(--muted); cursor: default; }
 }
 .header-account-options :is(a, button):hover { background: var(--mint); }
 .header-account-options :focus-visible { outline-color: var(--spruce); }
+.gift-exchange-menu { position: static; }
+.gift-exchange-menu summary { border: 1px solid #faf9f552; border-radius: 8px; color: var(--cream); cursor: pointer; font-weight: 700; list-style: none; }
+.gift-exchange-menu summary::-webkit-details-marker { display: none; }
+.gift-exchange-menu[open] summary svg { transform: rotate(180deg); }
+.gift-exchange-menu a[aria-current=page] { background: var(--mint); }
+@media (max-width: 480px) {
+  .site-header-inner:has(.gift-exchange-menu, a[href="/find-exchange"]) { flex-wrap: wrap; gap: 2px 10px; padding-block: 8px; }
+  .site-header-actions:has(.gift-exchange-menu, a[href="/find-exchange"]) { margin-inline-start: auto; }
+  .gift-exchange-menu summary { min-height: 44px; font-size: 13px; padding: 8px; }
+}
 
 
 .home-page { width: min(calc(100% - 2 * var(--page-gutter)), 1280px); margin: 32px auto; }

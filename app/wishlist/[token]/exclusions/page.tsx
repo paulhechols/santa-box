@@ -20,7 +20,7 @@ export default async function GuestExclusions({ params, searchParams }: {
   const { notice } = await searchParams
   return (
     <>
-      <SiteHeader />
+      <SiteHeader giftExchange={{ token, drawn: false }} />
       <main className="wishlist-page">
         <p className="exchange-label">{data.name}</p>
         <h1>Draw exclusions</h1>
