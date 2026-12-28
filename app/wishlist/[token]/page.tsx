@@ -21,7 +21,7 @@ export default async function PrivateWishlist({ params }: { params: Promise<{ to
   const remembered = data ? (await rememberedExchangeToken())?.toLowerCase() === token.toLowerCase() : false
   return (
     <>
-      <SiteHeader />
+      <SiteHeader giftExchange={data ? { token, drawn: Boolean(data.recipient_name), current: data.recipient_name ? 'recipient' : undefined } : undefined} />
       {!data ? <main className="wishlist-page"><h1>Private wishlist</h1><p>Wishlists will be available once exchange storage is configured.</p></main>
         : data.recipient_name ? (
           <main className="wishlist-page recipient-wishlist">
@@ -45,10 +45,10 @@ export default async function PrivateWishlist({ params }: { params: Promise<{ to
                 <h1>You’re in the exchange</h1>
                 <p className="waiting-intro">Bookmark this private link. It will open your recipient’s wishlist after the draw.</p>
                 <Link className="button-link" href={`/wishlist/${token}/edit`}>Edit my wishlist</Link>
+                <RememberExchange token={token} remembered={remembered} />
                 <Link className="guest-text-action" href={`/wishlist/${token}/exclusions`}>Edit draw exclusions</Link>
               </section>
               <ExchangeDetails details={details} asCard />
-              <RememberExchange token={token} remembered={remembered} />
             </div>
           </main>
         )}

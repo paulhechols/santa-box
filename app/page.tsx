@@ -62,17 +62,19 @@ script.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-T6R28652';
 document.head.appendChild(script);`}
         </Script>
       )}
-      <SiteHeader showSignIn />
+      <SiteHeader showSignIn giftExchange={remembered?.data ? { drawn: Boolean(remembered.data.recipient_name) } : undefined} />
       <main className="home-page">
         {remembered?.data && (
           <section className="panel gift-giver-return" aria-labelledby="gift-giver-return-title">
             <div className="gift-giver-return-title">
               <span className="hat-tile"><img src="/brand/hat.svg" width={24} height={12} alt="" /></span>
-              <h2 id="gift-giver-return-title">Back to your gift exchange</h2>
+              <h2 id="gift-giver-return-title">My gift exchange</h2>
             </div>
             <div className="gift-giver-return-actions">
-              <a className="button-link secondary" href="/my-exchange">Open exchange</a>
-              <a className="guest-text-action" href="/my-exchange?view=wishlist">Edit my wishlist</a>
+              <a className="button-link secondary" href="/my-exchange?view=wishlist">My wishlist</a>
+              {remembered.data.recipient_name
+                ? <a className="guest-text-action" href="/my-exchange">My recipient’s wishlist</a>
+                : <a className="guest-text-action" href="/my-exchange">Waiting for the draw</a>}
             </div>
             <form action={forgetExchange}>
               <button type="submit" className="gift-giver-forget guest-text-action">Forget this device</button>
@@ -103,7 +105,9 @@ document.head.appendChild(script);`}
             <div key={title}><h2>{title}</h2><p>{description}</p></div>
           ))}
         </section>
-        <p className="home-guest panel"><strong>Joining an exchange?</strong> Open the invitation link your organizer shared.</p>
+        <p className="home-guest panel"><strong>Joining an exchange?</strong> Open the invitation link your organizer shared.{' '}
+          <a href="/find-exchange">Find my gift exchange</a>
+        </p>
       </main>
     </>
   )

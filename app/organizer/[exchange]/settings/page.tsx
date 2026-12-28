@@ -60,6 +60,7 @@ export default async function Settings({ params, searchParams }: {
                 ? <>Updates and reminders are due at 9 a.m. in {details.time_zone}.</>
                 : <>Updates and reminders default to 9 a.m. Central Time. To use a different <a href="#exchange-zone">time zone</a>, choose it above and select Save details.</>}
             </small>
+            <small>Automatic emails stop at the start of the gift exchange date. For an exchange without a date, turn off the daily update and clear the reminder to stop them.</small>
             <button className="secondary">Save preferences</button>
           </form>}
         </div>

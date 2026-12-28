@@ -22,10 +22,11 @@ export async function dispatchExchangeUpdates(exchange: string | null, budgetMs 
 
     const reminder = data.kind === 'reminder'
     const url = new URL(reminder ? `/join/${data.invite}` : '/organizer', appUrl()).href
-    const details = reminder ? data.details : { budget_cents: data.details.budget_cents }
+    const details = data.details
     const paragraphs = reminder ? ['Your invitation is still open. Join the exchange to take part in the draw.'] : [
       `Joined (${data.joined.length})\n${data.joined.join('\n') || 'No one has joined yet.'}`,
       `Pending Santa Box invitations (${data.pending.length})\n${data.pending.join('\n') || 'No pending invitations.'}`,
+      'Manage these emails in your Gift Exchange settings.',
     ]
     const text = [data.exchange_name, ...paragraphs, url].join('\n\n') + exchangeDetailsText(details)
 
